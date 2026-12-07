@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stretchline Inventory Control Tower</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: sticky header with plant filter and tab rail; each tab = decision line, tiles, one chart, tables; right drawer for drill-down */
+  --bg:#f2f5f4;--surface:#ffffff;--surface2:#f7f9f8;--ink:#15201f;--muted:#5a6766;--line:#d9e1e0;
+  --accent:#0f5e5a;--accent-ink:#ffffff;--accent-soft:#e1efed;
+  --s1:#257de0;--s2:#f47230;
+  --good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;
+  --o1:#84b9f3;--o2:#519ced;--o3:#257de0;--o4:#1b64be;--o5:#0e3d7e;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111716;--surface:#19201f;--surface2:#1f2726;--ink:#e9efee;--muted:#9aa8a6;--line:#2e3938;
+    --accent:#4fb3ac;--accent-ink:#0c1514;--accent-soft:#1d3331;
+    --s1:#338ced;--s2:#e76624;
+    --o1:#1757ac;--o2:#257de0;--o3:#519ced;--o4:#84b9f3;--o5:#cce3fd;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111716;--surface:#19201f;--surface2:#1f2726;--ink:#e9efee;--muted:#9aa8a6;--line:#2e3938;
+  --accent:#4fb3ac;--accent-ink:#0c1514;--accent-soft:#1d3331;
+  --s1:#338ced;--s2:#e76624;
+  --o1:#1757ac;--o2:#257de0;--o3:#519ced;--o4:#84b9f3;--o5:#cce3fd;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 20px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{display:flex;align-items:center;justify-content:center;height:40px;min-width:120px;max-width:180px;padding:4px 10px;border:1px dashed var(--line);border-radius:6px;background:var(--surface2);cursor:pointer;color:var(--muted);font-size:12px;text-align:center}
+.logo.has{border-style:solid;background:#fff;padding:2px 8px;min-width:0}
+.logo img{max-height:34px;max-width:160px;display:block}
+.logo input{position:absolute;width:1px;height:1px;opacity:0}
+h1{font-family:var(--disp);font-weight:600;font-size:20px;margin:0;letter-spacing:.01em;text-wrap:balance}
+.sub{color:var(--muted);font-size:12px}
+.ctl{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;color:var(--ink)}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);white-space:nowrap}
+nav{display:flex;gap:2px;padding:0 14px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 12px;cursor:pointer;color:var(--muted);white-space:nowrap;font-weight:500}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:18px 20px 40px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.lead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.lead h2{font-family:var(--disp);font-size:18px;font-weight:600;margin:0}
+.lead p{margin:0;color:var(--muted);max-width:90ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-family:var(--disp);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.tile .n{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:14px;font-weight:600}
+.card .h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.note{color:var(--muted);font-size:12px;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(110px,170px) 1fr minmax(64px,auto);gap:10px;align-items:center;font-size:13px}
+.bar .lab{overflow-wrap:anywhere}
+.bar .track{position:relative;height:16px;display:flex;gap:2px}
+.bar .seg{height:100%;border-radius:0 4px 4px 0;min-width:0}
+.bar .seg+.seg{border-radius:0 4px 4px 0}
+.bar .seg:not(:last-child){border-radius:0}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--surface2);z-index:1;padding:0;white-space:nowrap}
+th button{background:none;border:0;padding:8px 10px;width:100%;text-align:inherit;font-weight:600;font-size:12px;color:var(--muted);cursor:pointer}
+th.n button,td.n{text-align:right}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr[data-row]{cursor:pointer}
+tbody tr[data-row]:hover,tbody tr[data-row]:focus-visible{background:var(--accent-soft)}
+tbody tr:last-child td{border-bottom:0}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;white-space:nowrap;background:var(--surface)}
+.pill b{width:8px;height:8px;border-radius:50%;display:inline-block}
+.heat td.c{cursor:pointer;text-align:right;min-width:92px}
+.heat td.c:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.heat td.c span{display:block;font-size:11px;color:var(--muted)}
+.heat th{padding:8px 10px;font-size:12px;color:var(--muted);font-weight:600}
+.heat th.n{text-align:right}
+.act{display:flex;flex-direction:column;gap:8px}
+.act button{display:grid;grid-template-columns:1fr auto;gap:4px 12px;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
+.act button:hover{border-color:var(--accent)}
+.act .t{font-weight:500}
+.act .m{font-size:12px;color:var(--muted);grid-column:1}
+.act .a{font-family:var(--disp);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;align-self:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.14);z-index:40;transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+#drawer .dh{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#drawer .dh h3{margin:0;font-family:var(--disp);font-size:17px;flex:1}
+#drawer .x{background:none;border:1px solid var(--line);border-radius:6px;padding:2px 9px;cursor:pointer}
+#drawer .db{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px}
+dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
+.sec h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sec p,.sec ul{margin:0}.sec ul{padding-left:18px}
+.sec.rec{background:var(--accent-soft);border-radius:6px;padding:10px 12px}
+#tip{position:fixed;pointer-events:none;z-index:60;background:var(--ink);color:var(--surface);font-size:12px;padding:5px 8px;border-radius:4px;max-width:260px;display:none}
+footer{color:var(--muted);font-size:12px;max-width:1500px;margin:0 auto;padding:0 20px 30px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <label class="logo" id="logoBox" title="Click to replace the logo"><span id="logoTxt">Add Stretchline logo</span><input type="file" id="logoFile" accept="image/*"></label>
+      <div>
+        <h1>Inventory Control Tower</h1>
+        <div class="sub">Stretchline · stock position as of 3 Dec 2026 · prepared by Aistra</div>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="tag">Prototype · illustrative data</span>
+      <label class="f" for="plantSel">Plant <select id="plantSel" data-filter="plant"></select></label>
+    </div>
+  </div>
+  <nav id="tabs" role="tablist" aria-label="Views"></nav>
+</header>
+<main id="view"></main>
+<footer>All figures are illustrative and generated for this prototype; they are not Stretchline data. Volumes are scaled to the published output of about 1.5 billion metres a year, with Sri Lanka as the largest site, and yarn is valued near December 2026 Asian market prices. Plants, product families and article-code format follow public information. Customer names are placeholders. A live version would read the ERP stock ledger, purchase orders, the dye-house schedule, the order book and the lab-dip tracker.</footer>
+<aside id="drawer" aria-label="Detail" aria-hidden="true"><div class="dh"><h3 id="dTitle"></h3><button class="x" id="dClose" aria-label="Close detail">✕</button></div><div class="db" id="dBody"></div></aside>
+<div id="tip" role="tooltip"></div>
+<script>
+// ---------- seeded illustrative data ----------
+const R=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(20261203);
+const rnd=(a,b)=>a+(b-a)*R(), pick=a=>a[Math.floor(R()*a.length)];
+const wpick=(arr,w)=>{let r=R()*w.reduce((a,b)=>a+b,0);for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i]}return arr[arr.length-1]};
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+
+const PLANTS=[{id:'LK',name:'Sri Lanka',w:.62},{id:'CN',name:'China',w:.14},{id:'ID',name:'Indonesia',w:.09},{id:'MX',name:'Mexico',w:.07},{id:'UK',name:'United Kingdom',w:.04},{id:'US',name:'United States',w:.04}];
+const PN=Object.fromEntries(PLANTS.map(p=>[p.id,p.name]));
+const YARNS=[
+ {id:'NY',name:'Nylon 6.6 textured',price:4.0,lead:45,target:35,base:9000},
+ {id:'PE',name:'Polyester textured',price:1.7,lead:30,target:30,base:6000},
+ {id:'RN',name:'Recycled nylon',price:5.2,lead:60,target:45,base:2500},
+ {id:'RP',name:'Recycled polyester',price:2.0,lead:45,target:40,base:2000},
+ {id:'EL',name:'Elastane',price:4.5,lead:50,target:40,base:3000},
+ {id:'RB',name:'Rubber thread',price:3.0,lead:40,target:35,base:2500},
+ {id:'FU',name:'Fusible low-melt yarn',price:9.0,lead:75,target:50,base:400},
+ {id:'SI',name:'Silicone',price:8.0,lead:60,target:45,base:300},
+ {id:'DY',name:'Dyes and chemicals',price:6,lead:35,target:30,base:1200}];
+const FORCE={LKEL:.42,CNEL:2.2,IDNY:.38,LKNY:1.9,MXRN:.45,UKRN:2.4,CNFU:.5,LKFU:1.8,USPE:2.1,MXPE:.5};
+const FAMS=[
+ {id:'ST',name:'Bra straps',con:'Woven',cost:.05,w:[8,10,12,15,18]},
+ {id:'SF',name:'Wire casing',con:'Woven',cost:.065,w:[10,12]},
+ {id:'SJ',name:'Underbands',con:'Jacquard',cost:.08,w:[20,25,30]},
+ {id:'SP',name:'Waistbands',con:'Jacquard',cost:.12,w:[32,38,45,50]},
+ {id:'SL',name:'Fold-over and V-fold',con:'Crochet knit',cost:.055,w:[12,15,20,30]},
+ {id:'SK',name:'Panty leg and picot',con:'Crochet knit',cost:.028,w:[6,8,10]},
+ {id:'SD',name:'Drawcords',con:'Braid',cost:.04,w:[5,6,8]},
+ {id:'SB',name:'Tapes and bindings',con:'Woven',cost:.035,w:[10,15,20,25]},
+ {id:'SH',name:'Performance elastics',con:'Woven',cost:.16,w:[25,40,50,75]}];
+const CUST=['Intimates Brand A','Intimates Brand B','Activewear Brand C','Activewear Brand D','Retailer E','Retailer F','Basics Brand G','Medical OEM H'];
+const CORE=['Black','White','Nude 02'];
+const SEAS={SS27:['Apricot','Mist Blue','Pistachio','Plum'],AW26:['Sage','Ember','Graphite','Mulberry'],SS26:['Coral','Lilac','Sky','Navy'],AW25:['Rust','Blush','Forest','Aubergine']};
+const LIGHT=['Apricot','Mist Blue','Pistachio','Sage','Coral','Lilac','Sky','Blush'];
+const SEASONS=['Core','SS27','AW26','SS26','AW25'];
+const SEASON_LABEL={Core:'Core (continuity)',SS27:'SS27 (in production)',AW26:'AW26 (closing)',SS26:'SS26 (ended)',AW25:'AW25 (ended)'};
+
+// bought yarn and materials
+const RM=[];
+PLANTS.forEach(p=>YARNS.forEach(y=>{
+  const daily=y.base*p.w*rnd(.8,1.2);const r=R();
+  let ratio=r<.15?rnd(.25,.58):r<.72?rnd(.7,1.45):rnd(1.55,2.6);
+  if(FORCE[p.id+y.id])ratio=FORCE[p.id+y.id];
+  const cover=Math.max(3,Math.round(y.target*ratio));
+  const status=cover<y.target*.6?'Short':cover>y.target*1.5?'Excess':'On target';
+  const poKg=daily*rnd(10,30);
+  RM.push({plant:p.id,yarn:y.id,name:y.name,daily,cover,target:y.target,lead:y.lead,onhand:daily*cover,value:daily*cover*y.price,price:y.price,status,
+    poKg,poValue:poKg*y.price,poIn:Math.round(status==='Short'?rnd(6,22):rnd(8,40)),
+    excessKg:status==='Excess'?(cover-y.target)*daily:0,gapKg:status==='Short'?(y.target-cover)*daily:0});
+}));
+RM.forEach(x=>{x.excessValue=x.excessKg*x.price;x.gapValue=x.gapKg*x.price});
+// cross-plant transfers: pair short with excess for the same yarn
+const TRANSFERS=[];
+YARNS.forEach(y=>{
+  const sh=RM.filter(x=>x.yarn===y.id&&x.status==='Short').map(x=>({x,left:x.gapKg})).sort((a,b)=>b.left-a.left);
+  const ex=RM.filter(x=>x.yarn===y.id&&x.status==='Excess').map(x=>({x,left:x.excessKg})).sort((a,b)=>b.left-a.left);
+  sh.forEach(s=>ex.forEach(e=>{if(s.left<1||e.left<1)return;const kg=Math.min(s.left,e.left);s.left-=kg;e.left-=kg;
+    TRANSFERS.push({yarn:y.id,name:y.name,from:e.x.plant,to:s.x.plant,plant:s.x.plant,kg,value:kg*y.price,transit:Math.round(rnd(6,18)),lead:y.lead,toCover:s.x.cover})}));
+});
+// covered and dyed yarn
+const YTYPES=[['Covered elastane / nylon',6.4,60000],['Covered elastane / polyester',4.4,40000],['Covered rubber',4.2,30000],['Package-dyed nylon',5.0,50000],['Package-dyed polyester',2.6,35000]];
+const YN=[];
+PLANTS.forEach(p=>YTYPES.forEach(([name,price,base])=>{
+  const kg=base*p.w*rnd(.6,1.4),age=Math.round(rnd(5,110)),alloc=rnd(.4,1);
+  YN.push({plant:p.id,name,kg,value:kg*price,age,alloc,act:age>60?kg*price*(1-alloc):0});
+}));
+// undyed elastic
+const GR=[];
+PLANTS.forEach(p=>FAMS.forEach(f=>{
+  const m=3e6*p.w*rnd(.6,1.4),age=Math.round(rnd(4,80)),alloc=rnd(.45,1),value=m*f.cost*.6;
+  GR.push({plant:p.id,fam:f.id,name:f.name,con:f.con,m,value,age,alloc,wait:+rnd(1,9).toFixed(1),act:age>45?value*(1-alloc):0});
+}));
+// dye house
+const DYE=PLANTS.map(p=>{const lab=Math.round(rnd(6,26)*p.w*4+2);return{plant:p.id,lots:Math.round(rnd(20,60)*p.w*3+4),wait:+rnd(1.5,7).toFixed(1),util:rnd(.78,.98),lab,labLate:Math.round(lab*rnd(.15,.5)),redye:+rnd(2,7).toFixed(1)}});
+// finished rolls
+const FG=[];
+for(let i=0;i<220;i++){
+  const p=wpick(PLANTS,PLANTS.map(x=>x.w)),f=pick(FAMS),w=pick(f.w),season=wpick(SEASONS,[.34,.22,.22,.14,.08]);
+  const shade=season==='Core'||R()<.45?pick(CORE):pick(SEAS[season]);
+  const m=rnd(50000,1100000),value=m*f.cost;
+  const age=Math.round(season==='Core'?rnd(5,90):season==='SS27'?rnd(2,45):season==='AW26'?rnd(20,150):season==='SS26'?rnd(150,330):rnd(330,520));
+  const r=R();let share;
+  if(season==='Core')share=r<.7?1:rnd(.5,.95);else if(season==='SS27')share=r<.75?1:rnd(.6,.95);
+  else if(season==='AW26')share=r<.45?1:r<.8?rnd(.3,.9):0;else if(season==='SS26')share=r<.1?rnd(.2,.6):0;else share=0;
+  const liab=share>=1?'n/a':wpick(['Customer-liable','Stretchline','Under discussion'],[.3,.45,.25]);
+  const status=share>=1?(age<=30?'Ready to ship':'Awaiting call-off'):share>0?'Part-committed':'No open order';
+  FG.push({plant:p.id,fam:f.id,famName:f.name,con:f.con,code:f.id+String(10000+Math.floor(R()*89999)).slice(0,5)+'-'+w,width:w,shade,cust:pick(CUST),season,m,value,age,share,
+    committed:value*share,unc:value*(1-share),liab,status,over:+rnd(0,12).toFixed(1)});
+}
+const bucket=a=>a<=30?0:a<=90?1:a<=180?2:a<=365?3:4, BUCKETS=['0–30 days','31–90 days','91–180 days','181–365 days','Over 365 days'];
+// orders at risk
+const ORD=[];
+for(let i=0;i<26;i++){
+  const p=wpick(PLANTS,PLANTS.map(x=>x.w)),f=pick(FAMS),w=pick(f.w);
+  const shorts=RM.filter(x=>x.plant===p.id&&x.status==='Short');
+  let con,yarn=null;
+  if(shorts.length&&R()<.4){yarn=pick(shorts);con='Yarn shortage'}else con=pick(['Dye-house queue','Shade approval pending','Loom capacity']);
+  const due=Math.round(rnd(4,35)),delay=Math.round(rnd(2,14)),m=rnd(150000,1500000),value=m*f.cost*1.35;
+  const risk=delay>9||due<8?'High':delay>5?'Medium':'Low';
+  const tr=yarn&&TRANSFERS.find(t=>t.to===p.id&&t.yarn===yarn.yarn);
+  const action=con==='Yarn shortage'?(tr?`Transfer ${kg(tr.kg)} of ${yarn.name} from ${PN[tr.from]} (about ${tr.transit} days in transit, against a ${tr.lead}-day supplier lead time)`:`Expedite the open purchase order for ${yarn.name} and split the delivery`)
+    :con==='Dye-house queue'?'Re-sequence dye lots: run this order ahead of lots for stock that has not been called off'
+    :con==='Shade approval pending'?'Escalate the lab-dip approval with the customer and pre-book the dye slot'
+    :`Move the order to another plant with free ${f.con.toLowerCase()} capacity`;
+  ORD.push({id:'SO-'+(48100+i*7),plant:p.id,cust:pick(CUST),code:f.id+String(10000+Math.floor(R()*89999)).slice(0,5)+'-'+w,famName:f.name,con:f.con,shade:pick(CORE.concat(SEAS.SS27)),m,value,due,delay,risk,constraint:con,yarnName:yarn?yarn.name:null,action,air:value*rnd(.04,.09)});
+}
+const OTIF=Object.fromEntries(PLANTS.map(p=>[p.id,rnd(.86,.95)]));
+const COGS=Object.fromEntries(PLANTS.map(p=>[p.id,0]));
+// leftover recovery routes
+const REC=FG.filter(x=>x.unc>0&&x.age>60).map(x=>{
+  let route,rate,why;
+  if(x.liab==='Customer-liable'){route='Bill customer liability';rate=1;why='Stock was made against a signed forecast, so the customer is liable for the uncalled quantity.'}
+  else if(CORE.includes(x.shade)){route='Reuse on continuity order';rate=.95;why=`${x.shade} in this width is still running on continuity orders, so the roll can be allocated to the next order instead of new production.`}
+  else if(LIGHT.includes(x.shade)){route='Re-dye to black';rate=.65;why=`${x.shade} is a light shade, so it can be over-dyed to black and used on continuity orders. Re-dye cost is netted off.`}
+  else if(x.age<=365){route='Offer or secondary sale';rate=.35;why='A dark seasonal shade cannot be re-dyed reliably. Offer it back to the customer for repeats, then to the secondary market.'}
+  else{route='Recycle or write off';rate=.05;why='Over a year old in a discontinued shade with no matching demand. Recycle and release the warehouse space.'}
+  return{...x,route,rate,why,recover:x.unc*rate};
+});
+PLANTS.forEach(p=>{const t=sum(RM.filter(x=>x.plant===p.id),x=>x.value)+sum(YN.filter(x=>x.plant===p.id),x=>x.value)+sum(GR.filter(x=>x.plant===p.id),x=>x.value)+sum(FG.filter(x=>x.plant===p.id),x=>x.value);COGS[p.id]=p.w*1.5e9*.07/365});
+
+// ---------- formatting ----------
+function usd(v){v=Math.abs(v)<.5?0:v;return v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e3?'$'+Math.round(v/1e3)+'K':'$'+Math.round(v)}
+function kg(v){return Math.round(v).toLocaleString('en-US')+' kg'}
+function mt(v){return v>=1e6?(v/1e6).toFixed(2)+'M m':Math.round(v/1e3)+'K m'}
+const pct=v=>Math.round(v*100)+'%';
+const STAT={Short:'crit','On target':'good',Excess:'warn',High:'crit',Medium:'serious',Low:'good','Ready to ship':'good','Awaiting call-off':'warn','Part-committed':'serious','No open order':'crit'};
+const ICON={crit:'▼',good:'●',warn:'▲',serious:'◆'};
+const pill=s=>`<span class="pill"><b style="background:var(--${STAT[s]||'good'})"></b>${ICON[STAT[s]]||''} ${s}</span>`;
+
+// ---------- state ----------
+const TABS=[['cockpit','Group cockpit'],['yarn','Yarn and materials'],['wip','Work in progress'],['finished','Finished goods'],['orders','Order risk'],['recovery','Leftover recovery'],['actions','Recommendations']];
+const S={tab:'cockpit',plant:'ALL',fg:{cust:'ALL',fam:'ALL',season:'ALL',status:'ALL'},ord:{risk:'ALL'},rec:{route:'ALL'},act:{type:'ALL'},sort:{}};
+const inP=x=>S.plant==='ALL'||x.plant===S.plant;
+const plantLabel=()=>S.plant==='ALL'?'all plants':PN[S.plant];
+const REG={};
+
+function table(id,cols,rows,kind){
+  const st=S.sort[id];
+  if(st){const c=cols[st.i];rows=[...rows].sort((a,b)=>{const x=c.v(a),y=c.v(b);return(x>y?1:x<y?-1:0)*st.d})}
+  REG[id]={rows,kind};
+  if(!rows.length)return '<p class="note">Nothing matches the current filters.</p>';
+  return `<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th class="${c.num?'n':''}"><button data-sort="${id}:${i}:${c.num?1:0}">${c.label}${st&&st.i===i?(st.d>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${kind?`tabindex="0" data-row="${id}:${i}"`:''}>${cols.map(c=>`<td class="${c.num?'n':''}">${c.f?c.f(r):c.v(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const tile=(k,v,n)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n||''}</div></div>`;
+const lead=(h,p)=>`<div class="lead"><h2>${h}</h2><p>${p}</p></div>`;
+const sel=(key,val,opts)=>`<select id="f-${key.replace('.','-')}" data-filter="${key}">${opts.map(([v,l])=>`<option value="${v}"${v===val?' selected':''}>${l}</option>`).join('')}</select>`;
+function bars(rows,max,colors){ // rows:[{lab,segs:[{v,tip}],val,tick}]
+  return `<div class="bars">${rows.map(r=>`<div class="bar"><div class="lab">${r.lab}</div><div class="track">${r.segs.map((s,i)=>s.v>0?`<div class="seg" data-tip="${s.tip}" style="width:${Math.max(.6,s.v/max*100)}%;background:var(--${colors[i]})"></div>`:'').join('')}${r.tick!=null?`<div class="tick" data-tip="Target ${r.tick} days" style="left:${Math.min(100,r.tick/max*100)}%"></div>`:''}</div><div class="val">${r.val}</div></div>`).join('')}</div>`;
+}
+const legend=items=>`<div class="legend">${items.map(([c,l])=>`<span><i style="background:var(--${c})"></i>${l}</span>`).join('')}</div>`;
+
+// ---------- aggregates ----------
+const STAGES=[['RM','Bought yarn and materials','yarn'],['YN','Covered and dyed yarn','wip'],['GR','Undyed elastic','wip'],['FG','Finished rolls','finished']];
+function stage(id,plant){
+  const f=x=>plant==='ALL'||x.plant===plant;
+  if(id==='RM'){const a=RM.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.excessValue)}}
+  if(id==='YN'){const a=YN.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.act)}}
+  if(id==='GR'){const a=GR.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.act)}}
+  const a=FG.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.unc)};
+}
+function recs(){
+  const tr=TRANSFERS.filter(inP),rmEx=RM.filter(x=>inP(x)&&x.status==='Excess'),rc=REC.filter(inP),fg=FG.filter(inP),od=ORD.filter(inP),dy=DYE.filter(inP);
+  const by=r=>sum(rc.filter(x=>x.route===r),x=>x.recover), n=r=>rc.filter(x=>x.route===r).length;
+  const call=fg.filter(x=>x.status==='Awaiting call-off'&&x.age>60);
+  const atRisk=od.filter(x=>x.risk!=='Low');
+  const seasonalUnc=sum(fg.filter(x=>!CORE.includes(x.shade)),x=>x.unc);
+  const late=sum(dy,x=>x.labLate);
+  return[
+   {type:'Operational',title:'Move excess yarn between plants before buying more',value:sum(tr,x=>x.value),basis:`${tr.length} transfers that pair a plant short of a yarn with a plant holding excess of the same yarn. Value is the yarn that no longer needs to be purchased.`,owner:'Group supply chain',horizon:'This week',tab:'yarn'},
+   {type:'Operational',title:'Defer open purchase orders on yarn already in excess',value:sum(rmEx,x=>x.poValue),basis:`${rmEx.length} plant and yarn combinations hold more than 1.5 times target cover and still have purchase orders inbound.`,owner:'Procurement',horizon:'This week',tab:'yarn'},
+   {type:'Operational',title:'Bill customers for leftover stock they are liable for',value:by('Bill customer liability'),basis:`${n('Bill customer liability')} lots made against signed forecasts and not called off for over 60 days.`,owner:'Commercial and finance',horizon:'This month',tab:'recovery'},
+   {type:'Operational',title:'Allocate leftover core-shade rolls to continuity orders',value:by('Reuse on continuity order'),basis:`${n('Reuse on continuity order')} leftover lots in Black, White or Nude that match widths still in production.`,owner:'Planning',horizon:'This week',tab:'recovery'},
+   {type:'Operational',title:'Re-dye light seasonal leftovers to black',value:by('Re-dye to black'),basis:`${n('Re-dye to black')} lots in light shades from past seasons. Value is net of an assumed 35% re-dye and handling cost.`,owner:'Dye house',horizon:'This month',tab:'recovery'},
+   {type:'Operational',title:'Chase call-offs on finished stock waiting over 60 days',value:sum(call,x=>x.value),basis:`${call.length} fully committed lots that customers have not yet called off. Value is stock that converts to cash on shipment.`,owner:'Customer service',horizon:'This week',tab:'finished'},
+   {type:'Operational',title:'Protect orders that will ship late on current plan',value:sum(atRisk,x=>x.value),basis:`${atRisk.length} open orders rated high or medium risk. Value is the sales value of those orders.`,owner:'Plant operations',horizon:'Today',tab:'orders'},
+   {type:'Operational',title:'Clear shade approvals pending more than 5 days',value:null,metric:late+' approvals',basis:'Lab-dip approvals older than 5 days hold undyed stock in the queue and push orders late.',owner:'Colour lab',horizon:'This week',tab:'wip'},
+   {type:'Capability build',title:'Hold stock undyed and dye to order on high-shade families',value:seasonalUnc*.25,basis:'Estimate: a quarter of uncommitted finished stock in seasonal shades would not have been dyed if the decision had been made at call-off.',owner:'Operations and planning',horizon:'2 to 3 quarters',tab:'wip'},
+   {type:'Capability build',title:'Leftover-matching agent across all plants',value:sum(rc,x=>x.recover)*.3,basis:'Estimate: 30% uplift on leftover recovery from matching every new order against leftover stock by construction, width and shade tolerance before a production order is raised.',owner:'Planning and IT',horizon:'1 to 2 quarters',tab:'recovery'},
+   {type:'Capability build',title:'Sense demand from garment-factory bookings, not brand forecasts',value:null,metric:'Fewer shortages and less excess yarn',basis:'Yarn is bought on brand forecasts, while orders come from garment factories. Reading factory bookings and call-off patterns narrows the gap between the two.',owner:'Commercial and planning',horizon:'2 to 3 quarters',tab:'orders'},
+   {type:'Capability build',title:'One yarn pool and one cover policy for the group',value:null,metric:'Lower safety stock',basis:'Common yarns are held plant by plant with local rules. A group pool with a single cover policy lets plants share safety stock.',owner:'Group supply chain',horizon:'2 quarters',tab:'yarn'},
+   {type:'Capability build',title:'Encode liability rules per customer programme',value:sum(rc.filter(x=>x.liab==='Under discussion'),x=>x.unc),basis:'Value is leftover stock where liability is still under discussion. Recording the agreed rule per programme removes the dispute.',owner:'Commercial',horizon:'1 quarter',tab:'recovery'}];
+}
+
+// ---------- views ----------
+const V={};
+V.cockpit=()=>{
+  const st=STAGES.map(([id,name,tab])=>({id,name,tab,...stage(id,S.plant)}));
+  const total=sum(st,x=>x.v),act=sum(st,x=>x.act);
+  const ps=PLANTS.filter(p=>S.plant==='ALL'||p.id===S.plant);
+  const days=total/sum(ps,p=>COGS[p.id]);
+  const od=ORD.filter(inP),risk=od.filter(x=>x.risk!=='Low');
+  const otif=sum(ps,p=>OTIF[p.id]*p.w)/sum(ps,p=>p.w);
+  const rr=recs(),cash=sum(rr.filter(x=>x.type==='Operational'&&['yarn','recovery'].includes(x.tab)),x=>x.value||0);
+  const top=[...rr].filter(x=>x.type==='Operational'&&x.value).sort((a,b)=>b.value-a.value).slice(0,5);
+  const mx=Math.max(...st.map(x=>x.v));
+  const heat=`<div class="tw"><table class="heat"><thead><tr><th>Stage</th>${ps.map(p=>`<th class="n">${p.name}</th>`).join('')}</tr></thead><tbody>${STAGES.map(([id,name,tab])=>`<tr><td>${name}</td>${ps.map(p=>{const c=stage(id,p.id),sh=c.v?c.act/c.v:0;return `<td class="c n" tabindex="0" data-goto="${tab}:${p.id}" data-tip="${name}, ${p.name}: ${usd(c.v)} held, ${usd(c.act)} needs action. Click to open." style="background:color-mix(in srgb,var(--s2) ${Math.round(Math.min(sh,.6)/.6*55)}%,var(--surface))">${usd(c.v)}<span>${pct(sh)} needs action</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return lead('Group cockpit',`Where stock sits across ${plantLabel()}, how much of it needs a decision, and which actions release the most value.`)+
+  `<div class="tiles">${tile('Total inventory',usd(total),'Across four stages')+tile('Inventory days',Math.round(days),'Against cost of goods')+tile('Stock needing action',usd(act),pct(act/total)+' of inventory')+tile('Orders at risk',risk.length,'High and medium · '+usd(sum(risk,x=>x.value)))+tile('On time, in full',pct(otif),'Last 90 days')+tile('Cash release identified',usd(cash),'Yarn and leftover actions')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Inventory by stage</h3>${legend([['s1','Healthy'],['s2','Needs action']])}</div>${bars(st.map(x=>({lab:x.name,segs:[{v:x.v-x.act,tip:`${x.name}: ${usd(x.v-x.act)} healthy`},{v:x.act,tip:`${x.name}: ${usd(x.act)} needs action`}],val:usd(x.v)})),mx,['s1','s2'])}<p class="note">Needs action = yarn above 1.5 times target cover, covered yarn and undyed elastic that is old and not allocated, and finished rolls with no open order against them.</p></div>
+  <div class="card"><div class="h"><h3>Priority actions</h3></div><div class="act">${top.map(x=>`<button data-tab="${x.tab}"><span class="t">${x.title}</span><span class="m">${x.owner} · ${x.horizon}</span><span class="a">${usd(x.value)}</span></button>`).join('')}</div></div></div>
+  <div class="card"><div class="h"><h3>Where to look: stage by plant</h3><p class="note">Darker cells hold a larger share of stock that needs action. Click a cell to open it.</p></div>${heat}</div>`;
+};
+V.yarn=()=>{
+  const a=RM.filter(inP),tr=TRANSFERS.filter(inP),sh=a.filter(x=>x.status==='Short'),ex=a.filter(x=>x.status==='Excess');
+  const fam=YARNS.map(y=>{const b=a.filter(x=>x.yarn===y.id),d=sum(b,x=>x.daily);return{lab:y.name,c:d?sum(b,x=>x.onhand)/d:0,t:y.target}});
+  const mx=Math.max(...fam.map(x=>Math.max(x.c,x.t)))*1.05;
+  return lead('Yarn and materials','Buy, defer or transfer. Cover is days of stock at current consumption, compared with the target for each yarn.')+
+  `<div class="tiles">${tile('Yarn and materials held',usd(sum(a,x=>x.value)),a.length+' plant and yarn lines')+tile('Short of cover',sh.length,usd(sum(sh,x=>x.gapValue))+' gap to target')+tile('In excess',ex.length,usd(sum(ex,x=>x.excessValue))+' above target')+tile('Transfer opportunities',tr.length,usd(sum(tr,x=>x.value))+' of purchases avoided')+tile('Inbound on excess lines',usd(sum(ex,x=>x.poValue)),'Purchase orders to defer')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Days of cover by yarn, ${plantLabel()}</h3>${legend([['s1','Cover (days)'],['ink','Target']])}</div>${bars(fam.map(x=>({lab:x.lab,segs:[{v:x.c,tip:`${x.lab}: ${Math.round(x.c)} days of cover, target ${x.t}`}],val:Math.round(x.c)+' days',tick:x.t})),mx,['s1'])}</div>
+  <div class="card"><div class="h"><h3>Cross-plant transfer opportunities</h3></div>${table('tr',[{label:'Yarn',v:r=>r.name},{label:'From',v:r=>PN[r.from]},{label:'To',v:r=>PN[r.to]},{label:'Quantity',num:1,v:r=>r.kg,f:r=>kg(r.kg)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Transit',num:1,v:r=>r.transit,f:r=>r.transit+' days'}],[...tr].sort((x,y)=>y.value-x.value),'transfer')}<p class="note">A transfer appears when one plant is short of a yarn that another plant holds above target.</p></div></div>
+  <div class="card"><div class="h"><h3>Stock by plant and yarn</h3><p class="note">Click a row for the recommended action.</p></div>${table('rm',[{label:'Plant',v:r=>PN[r.plant]},{label:'Yarn',v:r=>r.name},{label:'On hand',num:1,v:r=>r.onhand,f:r=>kg(r.onhand)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Cover',num:1,v:r=>r.cover,f:r=>r.cover+' days'},{label:'Target',num:1,v:r=>r.target,f:r=>r.target+' days'},{label:'Inbound',num:1,v:r=>r.poKg,f:r=>kg(r.poKg)+' in '+r.poIn+' d'},{label:'Status',v:r=>r.status,f:r=>pill(r.status)}],[...a].sort((x,y)=>(x.cover/x.target)-(y.cover/y.target)),'rm')}</div>`;
+};
+V.wip=()=>{
+  const y=YN.filter(inP),g=GR.filter(inP),d=DYE.filter(inP);
+  const fam=FAMS.map(f=>{const b=g.filter(x=>x.fam===f.id),v=sum(b,x=>x.value),ac=sum(b,x=>x.act);return{lab:f.name,v,ac}});
+  const mx=Math.max(...fam.map(x=>x.v));
+  return lead('Work in progress','What to hold undyed and dye late. Undyed elastic can still become any shade, so it is the cheapest place to wait for a firm order.')+
+  `<div class="tiles">${tile('Covered and dyed yarn',usd(sum(y,x=>x.value)),usd(sum(y,x=>x.act))+' old and unallocated')+tile('Undyed elastic',usd(sum(g,x=>x.value)),mt(sum(g,x=>x.m)))+tile('Undyed, old and unallocated',usd(sum(g,x=>x.act)),'Over 45 days')+tile('Lots waiting to dye',sum(d,x=>x.lots),'Average wait '+(sum(d,x=>x.wait*x.lots)/sum(d,x=>x.lots)).toFixed(1)+' days')+tile('Shade approvals pending',sum(d,x=>x.lab),sum(d,x=>x.labLate)+' older than 5 days')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Undyed elastic by product family</h3>${legend([['s1','Allocated or recent'],['s2','Old and unallocated']])}</div>${bars(fam.map(x=>({lab:x.lab,segs:[{v:x.v-x.ac,tip:`${x.lab}: ${usd(x.v-x.ac)} allocated or recent`},{v:x.ac,tip:`${x.lab}: ${usd(x.ac)} old and unallocated`}],val:usd(x.v)})),mx,['s1','s2'])}</div>
+  <div class="card"><div class="h"><h3>Dye house by plant</h3></div>${table('dye',[{label:'Plant',v:r=>PN[r.plant]},{label:'Lots waiting',num:1,v:r=>r.lots},{label:'Average wait',num:1,v:r=>r.wait,f:r=>r.wait+' days'},{label:'Utilisation',num:1,v:r=>r.util,f:r=>pct(r.util)},{label:'Approvals pending',num:1,v:r=>r.lab},{label:'Over 5 days',num:1,v:r=>r.labLate},{label:'Re-dye rate',num:1,v:r=>r.redye,f:r=>r.redye+'%'}],d,'dye')}</div></div>
+  <div class="card"><div class="h"><h3>Undyed elastic by plant and family</h3></div>${table('gr',[{label:'Plant',v:r=>PN[r.plant]},{label:'Family',v:r=>r.name},{label:'Construction',v:r=>r.con},{label:'Length',num:1,v:r=>r.m,f:r=>mt(r.m)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' days'},{label:'Allocated',num:1,v:r=>r.alloc,f:r=>pct(r.alloc)},{label:'Dye wait',num:1,v:r=>r.wait,f:r=>r.wait+' days'}],[...g].sort((x,z)=>z.act-x.act),'gr')}</div>
+  <div class="card"><div class="h"><h3>Covered and dyed yarn</h3></div>${table('yn',[{label:'Plant',v:r=>PN[r.plant]},{label:'Yarn',v:r=>r.name},{label:'On hand',num:1,v:r=>r.kg,f:r=>kg(r.kg)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' days'},{label:'Allocated',num:1,v:r=>r.alloc,f:r=>pct(r.alloc)}],[...y].sort((x,z)=>z.act-x.act),'yn')}</div>`;
+};
+V.finished=()=>{
+  const all=FG.filter(inP),f=S.fg;
+  const a=all.filter(x=>(f.cust==='ALL'||x.cust===f.cust)&&(f.fam==='ALL'||x.fam===f.fam)&&(f.season==='ALL'||x.season===f.season)&&(f.status==='ALL'||x.status===f.status));
+  const b=BUCKETS.map((lab,i)=>{const z=a.filter(x=>bucket(x.age)===i);return{lab,c:sum(z,x=>x.committed),u:sum(z,x=>x.unc)}});
+  const mx=Math.max(1,...b.map(x=>x.c+x.u));
+  const cu=CUST.map(c=>{const z=a.filter(x=>x.cust===c);return{cust:c,v:sum(z,x=>x.value),u:sum(z,x=>x.unc),aged:sum(z.filter(x=>x.age>180),x=>x.value),n:z.length}}).filter(x=>x.n);
+  const tot=sum(a,x=>x.value);
+  return lead('Finished goods','Chase call-offs and settle who pays for what is left. Every roll is tied to a customer, a programme and a shade.')+
+  `<div class="filters"><label class="f">Customer ${sel('fg.cust',f.cust,[['ALL','All customers'],...CUST.map(c=>[c,c])])}</label><label class="f">Family ${sel('fg.fam',f.fam,[['ALL','All families'],...FAMS.map(x=>[x.id,x.name])])}</label><label class="f">Programme ${sel('fg.season',f.season,[['ALL','All programmes'],...SEASONS.map(s=>[s,SEASON_LABEL[s]])])}</label><label class="f">Status ${sel('fg.status',f.status,[['ALL','All statuses'],...['Ready to ship','Awaiting call-off','Part-committed','No open order'].map(s=>[s,s])])}</label></div>
+  <div class="tiles">${tile('Finished stock',usd(tot),a.length+' lots · '+mt(sum(a,x=>x.m)))+tile('Committed to orders',usd(sum(a,x=>x.committed)),tot?pct(sum(a,x=>x.committed)/tot)+' of value':'')+tile('No order against it',usd(sum(a,x=>x.unc)),'Overruns and leftovers')+tile('Older than 180 days',usd(sum(a.filter(x=>x.age>180),x=>x.value)),a.filter(x=>x.age>180).length+' lots')+tile('Awaiting call-off',usd(sum(a.filter(x=>x.status==='Awaiting call-off'),x=>x.value)),'Made, committed, not shipped')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Finished stock by age</h3>${legend([['s1','Committed to an order'],['s2','No order against it']])}</div>${bars(b.map(x=>({lab:x.lab,segs:[{v:x.c,tip:`${x.lab}: ${usd(x.c)} committed`},{v:x.u,tip:`${x.lab}: ${usd(x.u)} with no order`}],val:usd(x.c+x.u)})),mx,['s1','s2'])}</div>
+  <div class="card"><div class="h"><h3>By customer</h3></div>${table('cu',[{label:'Customer',v:r=>r.cust},{label:'Lots',num:1,v:r=>r.n},{label:'Stock',num:1,v:r=>r.v,f:r=>usd(r.v)},{label:'No order',num:1,v:r=>r.u,f:r=>usd(r.u)},{label:'Over 180 days',num:1,v:r=>r.aged,f:r=>usd(r.aged)}],cu.sort((x,y)=>y.v-x.v))}</div></div>
+  <div class="card"><div class="h"><h3>Lots</h3><p class="note">Click a lot for its position and next step.</p></div>${table('fg',[{label:'Article',v:r=>r.code},{label:'Family',v:r=>r.famName},{label:'Shade',v:r=>r.shade},{label:'Customer',v:r=>r.cust},{label:'Programme',v:r=>r.season},{label:'Plant',v:r=>PN[r.plant]},{label:'Length',num:1,v:r=>r.m,f:r=>mt(r.m)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' d'},{label:'Committed',num:1,v:r=>r.share,f:r=>pct(r.share)},{label:'Status',v:r=>r.status,f:r=>pill(r.status)}],[...a].sort((x,y)=>y.unc-x.unc||y.value-x.value),'fg')}</div>`;
+};
+V.orders=()=>{
+  const all=ORD.filter(inP),a=all.filter(x=>S.ord.risk==='ALL'||x.risk===S.ord.risk);
+  const ps=PLANTS.filter(p=>S.plant==='ALL'||p.id===S.plant);
+  const cons=['Yarn shortage','Dye-house queue','Shade approval pending','Loom capacity'].map(c=>({lab:c,v:sum(a.filter(x=>x.constraint===c),x=>x.value),n:a.filter(x=>x.constraint===c).length}));
+  const mx=Math.max(1,...cons.map(x=>x.v));
+  return lead('Order risk','Expedite or re-plan. Each open order is checked against yarn cover, the dye-house queue and shade approvals to see whether it will ship on time.')+
+  `<div class="filters"><label class="f">Risk ${sel('ord.risk',S.ord.risk,[['ALL','All levels'],['High','High'],['Medium','Medium'],['Low','Low']])}</label></div>
+  <div class="tiles">${tile('Orders flagged',a.length,usd(sum(a,x=>x.value))+' sales value')+tile('High risk',a.filter(x=>x.risk==='High').length,usd(sum(a.filter(x=>x.risk==='High'),x=>x.value)))+tile('Average projected delay',a.length?(sum(a,x=>x.delay)/a.length).toFixed(1)+' days':'0 days','If nothing changes')+tile('Air freight if expedited',usd(sum(a,x=>x.air)),'Estimated cost to recover dates')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Sales value at risk by cause</h3></div>${bars(cons.map(x=>({lab:x.lab,segs:[{v:x.v,tip:`${x.lab}: ${x.n} orders, ${usd(x.v)}`}],val:usd(x.v)})),mx,['s1'])}</div>
+  <div class="card"><div class="h"><h3>On time, in full by plant</h3><p class="note">Last 90 days</p></div>${bars(ps.map(p=>({lab:p.name,segs:[{v:OTIF[p.id]*100,tip:`${p.name}: ${pct(OTIF[p.id])} on time, in full`}],val:pct(OTIF[p.id])})),100,['s1'])}</div></div>
+  <div class="card"><div class="h"><h3>Orders</h3><p class="note">Click an order for the cause and the recommended action.</p></div>${table('ord',[{label:'Order',v:r=>r.id},{label:'Customer',v:r=>r.cust},{label:'Article',v:r=>r.code},{label:'Plant',v:r=>PN[r.plant]},{label:'Sales value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Due in',num:1,v:r=>r.due,f:r=>r.due+' days'},{label:'Projected delay',num:1,v:r=>r.delay,f:r=>r.delay+' days'},{label:'Cause',v:r=>r.constraint},{label:'Risk',v:r=>({High:0,Medium:1,Low:2})[r.risk],f:r=>pill(r.risk)}],[...a].sort((x,y)=>({High:0,Medium:1,Low:2})[x.risk]-({High:0,Medium:1,Low:2})[y.risk]||y.value-x.value),'ord')}</div>`;
+};
+const ROUTES=['Bill customer liability','Reuse on continuity order','Re-dye to black','Offer or secondary sale','Recycle or write off'];
+V.recovery=()=>{
+  const all=REC.filter(inP),a=all.filter(x=>S.rec.route==='ALL'||x.route===S.rec.route);
+  const r=ROUTES.map(k=>{const z=a.filter(x=>x.route===k);return{lab:k,b:sum(z,x=>x.unc),rv:sum(z,x=>x.recover),n:z.length}});
+  const mx=Math.max(1,...r.map(x=>x.b));
+  const book=sum(a,x=>x.unc),rv=sum(a,x=>x.recover);
+  return lead('Leftover recovery','Reuse, re-dye, sell or write off. Every leftover roll older than 60 days is matched to the best route by shade, age and who is liable.')+
+  `<div class="filters"><label class="f">Route ${sel('rec.route',S.rec.route,[['ALL','All routes'],...ROUTES.map(x=>[x,x])])}</label></div>
+  <div class="tiles">${tile('Leftover stock',usd(book),a.length+' lots at book value')+tile('Recoverable',usd(rv),book?pct(rv/book)+' of book value':'')+tile('Likely write-off',usd(book-rv),'Provision exposure')+tile('Liability under discussion',usd(sum(a.filter(x=>x.liab==='Under discussion'),x=>x.unc)),'Not yet agreed with customer')}</div>
+  <div class="card"><div class="h"><h3>Book value and recoverable value by route</h3>${legend([['s1','Recoverable'],['s2','Not recoverable']])}</div>${bars(r.map(x=>({lab:x.lab,segs:[{v:x.rv,tip:`${x.lab}: ${usd(x.rv)} recoverable across ${x.n} lots`},{v:x.b-x.rv,tip:`${x.lab}: ${usd(x.b-x.rv)} not recoverable`}],val:usd(x.b)})),mx,['s1','s2'])}</div>
+  <div class="card"><div class="h"><h3>Leftover lots</h3><p class="note">Click a lot to see why it was routed this way.</p></div>${table('rec',[{label:'Article',v:r=>r.code},{label:'Shade',v:r=>r.shade},{label:'Customer',v:r=>r.cust},{label:'Programme',v:r=>r.season},{label:'Plant',v:r=>PN[r.plant]},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' d'},{label:'Book value',num:1,v:r=>r.unc,f:r=>usd(r.unc)},{label:'Liability',v:r=>r.liab},{label:'Route',v:r=>r.route},{label:'Recoverable',num:1,v:r=>r.recover,f:r=>usd(r.recover)}],[...a].sort((x,y)=>y.recover-x.recover),'rec')}</div>`;
+};
+V.actions=()=>{
+  const all=recs(),a=all.filter(x=>S.act.type==='ALL'||x.type===S.act.type);
+  const op=all.filter(x=>x.type==='Operational'),cb=all.filter(x=>x.type==='Capability build');
+  return lead('Recommendations','One prioritised list for '+plantLabel()+'. Operational actions can start now with current systems. Capability builds change how the stock is created in the first place.')+
+  `<div class="filters"><label class="f">Type ${sel('act.type',S.act.type,[['ALL','All recommendations'],['Operational','Operational'],['Capability build','Capability build']])}</label></div>
+  <div class="tiles">${tile('Operational actions',op.length,usd(sum(op.filter(x=>['yarn','recovery'].includes(x.tab)),x=>x.value||0))+' cash release')+tile('Capability builds',cb.length,'Estimates, to be sized with real data')+tile('Sales value protected',usd(op.find(x=>x.tab==='orders').value),'Orders at high or medium risk')}</div>
+  <div class="card">${table('act',[{label:'Recommendation',v:r=>r.title},{label:'Type',v:r=>r.type},{label:'Owner',v:r=>r.owner},{label:'Horizon',v:r=>r.horizon},{label:'Value',num:1,v:r=>r.value||0,f:r=>r.value!=null?usd(r.value):r.metric}],[...a].sort((x,y)=>(x.type>y.type?-1:x.type<y.type?1:0)||(y.value||0)-(x.value||0)),'act')}<p class="note">Click a recommendation to see how the value is calculated. Operational cash release counts yarn and leftover actions only, so stock awaiting call-off and order value are not added in.</p></div>`;
+};
+
+// ---------- drawer ----------
+const D={
+ rm:r=>({t:`${r.name}, ${PN[r.plant]}`,facts:[['On hand',kg(r.onhand)+' · '+usd(r.value)],['Daily use',kg(r.daily)],['Cover',r.cover+' days against a '+r.target+'-day target'],['Supplier lead time',r.lead+' days'],['Inbound',kg(r.poKg)+' due in '+r.poIn+' days'],['Status',pill(r.status)]],
+   feed:'ERP stock ledger, open purchase orders, consumption from production orders.',
+   insight:r.status==='Short'?`Cover is ${r.cover} days and the supplier needs ${r.lead}. The gap to target is ${kg(r.gapKg)}, worth ${usd(r.gapValue)}.`:r.status==='Excess'?`Stock is ${kg(r.excessKg)} above target, worth ${usd(r.excessValue)}, and a further ${kg(r.poKg)} is inbound.`:'Cover is within the target band.',
+   action:r.status==='Short'?(()=>{const t=TRANSFERS.find(x=>x.to===r.plant&&x.yarn===r.yarn);return t?`Transfer ${kg(t.kg)} from ${PN[t.from]}, about ${t.transit} days in transit.`:'Expedite the inbound purchase order and split the delivery.'})():r.status==='Excess'?'Defer the inbound purchase order and offer the surplus to plants that are short.':'No action needed.',
+   alts:r.status==='Short'?['Substitute an approved equivalent yarn where the customer specification allows','Re-sequence production to run articles that do not use this yarn first']:r.status==='Excess'?['Pull forward production of articles that use this yarn','Return to supplier if terms allow']:[],
+   value:r.status==='Short'?usd(r.gapValue)+' of supply at risk':r.status==='Excess'?usd(r.excessValue)+' of cash tied up':''}),
+ transfer:r=>({t:`${r.name}: ${PN[r.from]} to ${PN[r.to]}`,facts:[['Quantity',kg(r.kg)],['Value',usd(r.value)],['Transit',r.transit+' days'],['Supplier lead time',r.lead+' days'],['Cover at receiving plant',r.toCover+' days today']],
+   feed:'Yarn stock and cover by plant, approved-yarn list by article.',insight:`${PN[r.to]} is short of this yarn while ${PN[r.from]} holds more than 1.5 times its target cover.`,
+   action:`Raise an inter-plant transfer for ${kg(r.kg)}. It arrives ${Math.max(0,r.lead-r.transit)} days sooner than a new purchase.`,alts:['Buy from the supplier at standard lead time','Partial transfer to cover only the orders at risk'],value:usd(r.value)+' of purchases avoided'}),
+ gr:r=>({t:`${r.name}, undyed, ${PN[r.plant]}`,facts:[['Length',mt(r.m)],['Value',usd(r.value)],['Construction',r.con],['Age',r.age+' days'],['Allocated to orders',pct(r.alloc)],['Wait for dye slot',r.wait+' days']],
+   feed:'Work-in-progress ledger, dye-house schedule, order allocations.',insight:r.act>0?`${usd(r.act)} of this stock is over 45 days old and not allocated to any order.`:'Most of this stock is allocated or recently made.',
+   action:r.act>0?'Offer the unallocated length to open orders in the same construction and width before weaving more.':'Hold undyed until call-off, then dye to the confirmed shade.',alts:['Dye to black for continuity stock','Transfer to a plant with demand for this construction'],value:r.act>0?usd(r.act)+' to redeploy':''}),
+ yn:r=>({t:`${r.name}, ${PN[r.plant]}`,facts:[['On hand',kg(r.kg)],['Value',usd(r.value)],['Age',r.age+' days'],['Allocated',pct(r.alloc)]],feed:'Yarn covering and dyeing output, production order allocations.',
+   insight:r.act>0?`${usd(r.act)} is over 60 days old and not allocated.`:'Stock is allocated or recent.',action:r.act>0?'Allocate to the next production order that uses this yarn before covering or dyeing more.':'No action needed.',alts:[],value:r.act>0?usd(r.act)+' to redeploy':''}),
+ dye:r=>({t:`Dye house, ${PN[r.plant]}`,facts:[['Lots waiting',r.lots],['Average wait',r.wait+' days'],['Utilisation',pct(r.util)],['Shade approvals pending',r.lab],['Older than 5 days',r.labLate],['Re-dye rate',r.redye+'%']],feed:'Dye-house schedule, lab-dip tracker, quality records.',
+   insight:r.util>.92?'The dye house is close to full. Stock that has not been called off is competing with orders that are due.':'There is headroom to pull urgent lots forward.',action:'Sequence lots by order due date, and hold lots for stock that has not been called off.',alts:['Run an extra shift on the continuous range','Move exhaust-dye lots to a plant with free capacity'],value:''}),
+ fg:r=>({t:`${r.code} · ${r.shade}`,facts:[['Family',r.famName+', '+r.con.toLowerCase()+', '+r.width+' mm'],['Customer',r.cust],['Programme',SEASON_LABEL[r.season]],['Plant',PN[r.plant]],['Length',mt(r.m)],['Value',usd(r.value)],['Age',r.age+' days'],['Committed to orders',pct(r.share)],['Made above order',r.over+'%'],['Liability for the rest',r.liab],['Status',pill(r.status)]],
+   feed:'Finished-goods ledger, order book, customer forecast and liability terms.',
+   insight:r.status==='Ready to ship'?'Made within the last 30 days and fully committed.':r.status==='Awaiting call-off'?`Fully committed, but the customer has not called it off after ${r.age} days.`:r.status==='Part-committed'?`${usd(r.unc)} of this lot has no order against it.`:`No open order. ${usd(r.unc)} is exposed.`,
+   action:r.status==='Ready to ship'?'Ship against the order.':r.status==='Awaiting call-off'?'Ask customer service to confirm the call-off date with the garment factory.':r.age>60?'Open Leftover recovery for the best route for the uncommitted length.':'Hold for the current programme and review at 60 days if it is still not called off.',
+   alts:r.unc>0?['Offer to the same customer for repeat styles','Check other plants for an order in the same article and shade']:[],value:r.unc>0?usd(r.unc)+' with no order against it':usd(r.value)+' converts to cash on shipment'}),
+ ord:r=>({t:`${r.id} · ${r.cust}`,facts:[['Article',r.code+' · '+r.shade],['Family',r.famName+', '+r.con.toLowerCase()],['Plant',PN[r.plant]],['Length',mt(r.m)],['Sales value',usd(r.value)],['Due in',r.due+' days'],['Projected delay',r.delay+' days'],['Cause',r.constraint+(r.yarnName?': '+r.yarnName:'')],['Risk',pill(r.risk)]],
+   feed:'Order book, production schedule, yarn cover, dye-house queue, lab-dip tracker.',insight:`On the current plan this order ships ${r.delay} days late. The cause is ${r.constraint.toLowerCase()}${r.yarnName?' on '+r.yarnName:''}.`,
+   action:r.action+'.',alts:['Agree a split shipment with the customer','Air freight the balance, estimated at '+usd(r.air)],value:usd(r.value)+' of sales protected'}),
+ rec:r=>({t:`${r.code} · ${r.shade}`,facts:[['Customer',r.cust],['Programme',SEASON_LABEL[r.season]],['Plant',PN[r.plant]],['Age',r.age+' days'],['Book value of leftover',usd(r.unc)],['Liability',r.liab],['Route',r.route],['Recovery rate',pct(r.rate)]],
+   feed:'Finished-goods ledger, open orders across plants, shade library, liability terms per programme.',insight:r.why,action:r.route+'.',alts:ROUTES.filter(x=>x!==r.route&&x!=='Bill customer liability').slice(0,2),value:usd(r.recover)+' recoverable of '+usd(r.unc)}),
+ act:r=>({t:r.title,facts:[['Type',r.type],['Owner',r.owner],['Horizon',r.horizon],['Value',r.value!=null?usd(r.value):r.metric]],feed:'',insight:r.basis,action:`Open ${TABS.find(t=>t[0]===r.tab)[1]} to see the items behind this.`,alts:[],value:'',goto:r.tab})
+};
+function openDrawer(kind,r){
+  const d=D[kind](r);
+  document.getElementById('dTitle').textContent=d.t;
+  document.getElementById('dBody').innerHTML=`<dl>${d.facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`+
+   (d.insight?`<div class="sec"><h4>${kind==='act'?'How the value is calculated':'Insight'}</h4><p>${d.insight}</p></div>`:'')+
+   `<div class="sec rec"><h4>Recommended action</h4><p>${d.action}</p>${d.value?`<p style="margin-top:6px"><strong>${d.value}</strong></p>`:''}${d.goto?`<p style="margin-top:8px"><button class="x" data-tab="${d.goto}">Open the view</button></p>`:''}</div>`+
+   (d.alts.length?`<div class="sec"><h4>Alternatives</h4><ul>${d.alts.map(a=>`<li>${a}</li>`).join('')}</ul></div>`:'')+
+   (d.feed?`<div class="sec"><h4>Data feed</h4><p>${d.feed}</p></div>`:'');
+  const el=document.getElementById('drawer');el.classList.add('open');el.setAttribute('aria-hidden','false');document.getElementById('dClose').focus();
+}
+function closeDrawer(){const el=document.getElementById('drawer');el.classList.remove('open');el.setAttribute('aria-hidden','true')}
+
+// ---------- shell ----------
+function render(){
+  document.getElementById('tabs').innerHTML=TABS.map(([id,l])=>`<button role="tab" aria-selected="${S.tab===id}" data-tab="${id}">${l}</button>`).join('');
+  document.getElementById('view').innerHTML=V[S.tab]();
+}
+function go(tab){S.tab=tab;closeDrawer();try{history.replaceState(null,'','#'+tab)}catch(e){location.hash=tab}render();window.scrollTo(0,0)}
+document.getElementById('plantSel').innerHTML=`<option value="ALL">All plants</option>`+PLANTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab],[data-sort],[data-row],[data-goto]');if(!t)return;
+  if(t.dataset.tab)return go(t.dataset.tab);
+  if(t.dataset.goto){const[tab,p]=t.dataset.goto.split(':');S.plant=p;document.getElementById('plantSel').value=p;return go(tab)}
+  if(t.dataset.sort){const[id,i,num]=t.dataset.sort.split(':');const cur=S.sort[id];S.sort[id]=cur&&cur.i===+i?{i:+i,d:-cur.d}:{i:+i,d:+num?-1:1};return render()}
+  if(t.dataset.row){const[id,i]=t.dataset.row.split(':');const g=REG[id];openDrawer(g.kind,g.rows[+i])}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeDrawer();
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-row],[data-goto]')){e.preventDefault();e.target.click()}
+});
+document.addEventListener('change',e=>{
+  const k=e.target.dataset&&e.target.dataset.filter;if(!k)return;
+  if(k==='plant')S.plant=e.target.value;else{const[a,b]=k.split('.');S[a][b]=e.target.value}
+  closeDrawer();render();
+});
+document.getElementById('dClose').addEventListener('click',closeDrawer);
+const tip=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY+14)+'px'});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==S.tab){S.tab=h;render()}});
+// client logo slot: stays in this browser only
+function showLogo(src){const b=document.getElementById('logoBox'),t=document.getElementById('logoTxt');t.innerHTML='';const i=new Image();i.alt='Stretchline logo';i.src=src;t.appendChild(i);b.classList.add('has')}
+document.getElementById('logoFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{showLogo(rd.result);try{localStorage.setItem('ict-logo',rd.result)}catch(err){}};rd.readAsDataURL(f)});
+const DEFAULT_LOGO='data:image/png;base64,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';
+{let l=null;try{l=localStorage.getItem('ict-logo')}catch(err){}showLogo(l||DEFAULT_LOGO)}
+{const h=location.hash.slice(1);if(V[h])S.tab=h}
+render();
+</script>
+</body>
+</html>
