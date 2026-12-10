@@ -4,141 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stretchline Inventory Control Tower</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* layout: sticky header with plant filter and tab rail; each tab = decision line, tiles, one chart, tables; right drawer for drill-down */
-  --bg:#f2f5f4;--surface:#ffffff;--surface2:#f7f9f8;--ink:#15201f;--muted:#5a6766;--line:#d9e1e0;
-  --accent:#0f5e5a;--accent-ink:#ffffff;--accent-soft:#e1efed;
-  --s1:#257de0;--s2:#f47230;
-  --good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;
-  --o1:#84b9f3;--o2:#519ced;--o3:#257de0;--o4:#1b64be;--o5:#0e3d7e;
-  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --disp:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  /* layout: left rail (numbered views, persona picker) + top bar (title, segmented filters, snapshot) + canvas; each view = question, headline card, tiles, visuals, exceptions table, recommended actions; right drawer for drill-down. Single light theme, matching the Parts Control Tower. */
+  --canvas:#F6F6F3;--surface:#FFFFFF;--surface2:#FAFAF8;--line:#DEDDD7;--ink:#16191D;--muted:#5B6168;--mid:#ECEBE6;
+  --accent:#0B5D63;--accent-ink:#ffffff;--accent-soft:#DFEDEE;
+  --s1:#0B5D63;--s2:#f47230;--s3:#6a4ce2;
+  --good:#1D6B3B;--warn:#8A5300;--serious:#C2410C;--crit:#B3261E;
+  --o1:#9CCBCF;--o2:#6FB0B5;--o3:#4C9AA0;--o4:#2A7B81;--o5:#0B5D63;
+  --font:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#111716;--surface:#19201f;--surface2:#1f2726;--ink:#e9efee;--muted:#9aa8a6;--line:#2e3938;
-    --accent:#4fb3ac;--accent-ink:#0c1514;--accent-soft:#1d3331;
-    --s1:#338ced;--s2:#e76624;
-    --o1:#1757ac;--o2:#257de0;--o3:#519ced;--o4:#84b9f3;--o5:#cce3fd;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#111716;--surface:#19201f;--surface2:#1f2726;--ink:#e9efee;--muted:#9aa8a6;--line:#2e3938;
-  --accent:#4fb3ac;--accent-ink:#0c1514;--accent-soft:#1d3331;
-  --s1:#338ced;--s2:#e76624;
-  --o1:#1757ac;--o2:#257de0;--o3:#519ced;--o4:#84b9f3;--o5:#cce3fd;
-  color-scheme:dark;
-}
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+html,body{margin:0;height:100%}
+body{background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:14px;line-height:20px}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 20px}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{display:flex;align-items:center;justify-content:center;height:40px;min-width:120px;max-width:180px;padding:4px 10px;border:1px dashed var(--line);border-radius:6px;background:var(--surface2);cursor:pointer;color:var(--muted);font-size:12px;text-align:center}
-.logo.has{border-style:solid;background:#fff;padding:2px 8px;min-width:0}
-.logo img{max-height:34px;max-width:160px;display:block}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+.app.collapsed{grid-template-columns:56px minmax(0,1fr)}
+.rail{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.rail-logo{padding:0 16px 16px 24px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logo{display:flex;align-items:center;justify-content:center;height:44px;min-width:0;cursor:pointer;color:var(--muted);font-size:12px}
+.logo img{height:40px;max-width:150px;display:block}
 .logo input{position:absolute;width:1px;height:1px;opacity:0}
-h1{font-family:var(--disp);font-weight:600;font-size:20px;margin:0;letter-spacing:.01em;text-wrap:balance}
-.sub{color:var(--muted);font-size:12px}
-.ctl{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;color:var(--ink)}
-.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);white-space:nowrap}
-nav{display:flex;gap:2px;padding:0 14px;overflow-x:auto}
-nav button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 12px;cursor:pointer;color:var(--muted);white-space:nowrap;font-weight:500}
-nav button:hover{color:var(--ink)}
-nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
-main{padding:18px 20px 40px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-.lead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
-.lead h2{font-family:var(--disp);font-size:18px;font-weight:600;margin:0}
-.lead p{margin:0;color:var(--muted);max-width:90ch}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.tile .k{font-size:12px;color:var(--muted)}
-.tile .v{font-family:var(--disp);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
-.tile .n{font-size:12px;color:var(--muted)}
+.rail-toggle{width:28px;height:28px;flex:0 0 auto;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--muted);cursor:pointer;font-size:14px;line-height:1}
+.rail-toggle:hover{background:var(--canvas);color:var(--ink)}
+.rail-product{padding:0 24px 16px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.rail-product strong{display:block;font-size:14px;font-weight:600}
+.rail-product span{font-size:12px;color:var(--muted)}
+.rail-nav{display:flex;flex-direction:column}
+.rail-item{display:flex;align-items:center;gap:8px;padding:8px 24px;border:0;border-left:2px solid transparent;background:none;text-align:left;cursor:pointer;color:var(--ink);font-size:14px}
+.rail-item:hover{background:var(--canvas)}
+.rail-item.active{background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+.rail-item .num-idx{font-family:var(--mono);font-size:12px;color:var(--muted);width:16px;flex:0 0 auto}
+.rail-item .count{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:400}
+.rail-persona{margin-top:auto;padding:16px 24px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.rail-persona select{width:100%;margin-top:4px}
+.rail-persona .hint{display:block;margin-top:6px;font-size:11px;line-height:14px}
+.app.collapsed .rail-logo{padding:0;justify-content:center}
+.app.collapsed .logo,.app.collapsed .rail-product,.app.collapsed .rail-persona,.app.collapsed .rail-item .lab,.app.collapsed .rail-item .count{display:none}
+.app.collapsed .rail-item{justify-content:center;padding:0;height:40px}
+.app.collapsed .rail-item .num-idx{width:auto;font-size:13px}
+.col{display:flex;flex-direction:column;min-width:0}
+.topbar{min-height:56px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar h1{font-size:18px;line-height:28px;font-weight:600;margin:0;white-space:nowrap}
+.fg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-right:1px solid var(--line);background:none;padding:3px 10px;font-size:12px;line-height:18px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--canvas)}
+.seg button.on{background:var(--accent-soft);box-shadow:inset 0 -2px 0 var(--accent)}
+select,.input{border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:4px 8px;font-size:13px;line-height:20px;color:var(--ink)}
+.topbar-meta{margin-left:auto;display:flex;align-items:center;gap:12px}
+.topbar-meta .snap{font-size:11px;line-height:14px;color:var(--muted);text-align:right;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;font-size:12px;line-height:16px;font-weight:500;padding:1px 6px;border:1px solid;border-radius:4px;background:var(--surface);white-space:nowrap}
+.badge.sample{color:var(--warn)}
+main{padding:24px;max-width:1500px;width:100%;display:flex;flex-direction:column;gap:16px}
+.lead{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-start;justify-content:space-between}
+.lead h2{font-size:22px;line-height:28px;font-weight:600;margin:0;text-wrap:balance}
+.lead p{margin:2px 0 0;color:var(--muted);max-width:95ch}
+.btn{border-radius:8px;padding:6px 14px;font-weight:500;font-size:13px;line-height:20px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.12)}
+.sum-headline{border-left:3px solid var(--accent)!important;padding:16px 24px!important}
+.sum-headline p{margin:0;font-size:16px;line-height:24px;max-width:1100px}
+.sum-headline p+p{margin-top:8px}
+details.prob{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 16px}
+details.prob summary{cursor:pointer;font-weight:500;color:var(--accent);font-size:13px}
+details.prob ul{margin:8px 0 4px;padding-left:18px;columns:2;column-gap:32px}
+details.prob li{break-inside:avoid;margin-bottom:3px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .k{font-size:12px;line-height:16px;font-weight:500;color:var(--ink)}
+.tile .v{font-family:var(--mono);font-size:26px;line-height:32px;font-weight:500;font-variant-numeric:tabular-nums}
+.tile .n{font-size:12px;line-height:16px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
-.card h3{margin:0;font-size:14px;font-weight:600}
-.card .h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
-.note{color:var(--muted);font-size:12px;margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card h3{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.card .h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.card.rail-actions{border-left:3px solid var(--accent)}
+.note{color:var(--muted);font-size:12px;line-height:16px;margin:0}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .bars{display:flex;flex-direction:column;gap:8px}
 .bar{display:grid;grid-template-columns:minmax(110px,170px) 1fr minmax(64px,auto);gap:10px;align-items:center;font-size:13px}
 .bar .lab{overflow-wrap:anywhere}
-.bar .track{position:relative;height:16px;display:flex;gap:2px}
-.bar .seg{height:100%;border-radius:0 4px 4px 0;min-width:0}
-.bar .seg+.seg{border-radius:0 4px 4px 0}
-.bar .seg:not(:last-child){border-radius:0}
-.bar .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .track{position:relative;height:14px;display:flex;gap:2px}
+.bar .seg{height:100%;min-width:0;border-radius:0;border:0;display:block}
+.bar .seg:last-of-type{border-radius:0 4px 4px 0}
+.bar .val{text-align:right;font-family:var(--mono);font-size:13px;white-space:nowrap}
 .bar .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:6px}
+.bar .tick.lt{background:none;border-left:2px dashed var(--ink)}
+svg.ch{width:100%;height:auto;display:block;overflow:visible}
+svg.ch text{font-family:var(--font);font-size:11px;fill:var(--muted)}
+svg.ch text.v{fill:var(--ink);font-family:var(--mono)}
+svg.ch text.b{fill:var(--ink);font-weight:600}
+svg.ch .grid{stroke:var(--line);stroke-width:1}
+svg.ch .axis{stroke:var(--muted);stroke-width:1}
+svg.ch [data-tab],svg.ch [data-open]{cursor:pointer}
+.tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
-th{position:sticky;top:0;background:var(--surface2);z-index:1;padding:0;white-space:nowrap}
-th button{background:none;border:0;padding:8px 10px;width:100%;text-align:inherit;font-weight:600;font-size:12px;color:var(--muted);cursor:pointer}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--surface);z-index:1;padding:0;white-space:nowrap}
+th button{background:none;border:0;padding:8px 12px;width:100%;text-align:inherit;font-weight:500;font-size:12px;color:var(--muted);cursor:pointer}
 th.n button,td.n{text-align:right}
-td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr[data-row]{cursor:pointer}
-tbody tr[data-row]:hover,tbody tr[data-row]:focus-visible{background:var(--accent-soft)}
+tbody tr[data-row]:hover,tbody tr[data-row]:focus-visible{background:var(--canvas)}
 tbody tr:last-child td{border-bottom:0}
-.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;white-space:nowrap;background:var(--surface)}
-.pill b{width:8px;height:8px;border-radius:50%;display:inline-block}
-.heat td.c{cursor:pointer;text-align:right;min-width:92px}
-.heat td.c:hover{outline:2px solid var(--accent);outline-offset:-2px}
-.heat td.c span{display:block;font-size:11px;color:var(--muted)}
-.heat th{padding:8px 10px;font-size:12px;color:var(--muted);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:4px;border:1px solid;border-radius:4px;padding:1px 6px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;background:var(--surface)}
+button.pill{cursor:pointer}
+.heat td,.heat th{padding:6px 8px!important}
+.heat td.c{cursor:pointer;text-align:right;min-width:60px}
+.heat td.c:hover,.heat td.c:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.heat td.c span{display:block;font-family:var(--font);font-size:11px;color:var(--muted)}
+.heat th{padding:8px 12px;font-size:12px;color:var(--muted);font-weight:500}
 .heat th.n{text-align:right}
 .act{display:flex;flex-direction:column;gap:8px}
-.act button{display:grid;grid-template-columns:1fr auto;gap:4px 12px;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer}
-.act button:hover{border-color:var(--accent)}
+.act button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.act button:hover{background:var(--canvas)}
 .act .t{font-weight:500}
 .act .m{font-size:12px;color:var(--muted);grid-column:1}
-.act .a{font-family:var(--disp);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;align-self:center}
+.act .a{font-family:var(--mono);font-weight:500;font-size:15px;grid-row:1/3;grid-column:2;align-self:center;text-align:right;max-width:170px}
 .filters{display:flex;flex-wrap:wrap;gap:8px 12px}
-#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.14);z-index:40;transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
+label.f{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:40;transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
 #drawer.open{transform:none}
 @media (prefers-reduced-motion:reduce){#drawer{transition:none}}
-#drawer .dh{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
-#drawer .dh h3{margin:0;font-family:var(--disp);font-size:17px;flex:1}
-#drawer .x{background:none;border:1px solid var(--line);border-radius:6px;padding:2px 9px;cursor:pointer}
-#drawer .db{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+#drawer .dh{display:flex;align-items:flex-start;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+#drawer .dh h3{margin:0;font-size:16px;line-height:22px;font-weight:600;flex:1}
+.x{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:2px 10px;cursor:pointer;font-size:12px;line-height:18px;font-weight:500}
+.x:hover{background:var(--canvas)}
+#drawer .db{padding:16px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px}
-dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
-.sec h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+dt{color:var(--muted)}dd{margin:0}
+.sec h4{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--muted)}
 .sec p,.sec ul{margin:0}.sec ul{padding-left:18px}
-.sec.rec{background:var(--accent-soft);border-radius:6px;padding:10px 12px}
-#tip{position:fixed;pointer-events:none;z-index:60;background:var(--ink);color:var(--surface);font-size:12px;padding:5px 8px;border-radius:4px;max-width:260px;display:none}
-footer{color:var(--muted);font-size:12px;max-width:1500px;margin:0 auto;padding:0 20px 30px}
+.sec.rec{background:var(--accent-soft);border-radius:8px;padding:12px}
+#tip{position:fixed;pointer-events:none;z-index:60;background:var(--ink);color:#fff;font-size:12px;padding:5px 8px;border-radius:4px;max-width:280px;display:none}
+footer{color:var(--muted);font-size:12px;line-height:16px;padding:0 24px 24px;max-width:1500px}
+@media (max-width:860px){
+  .app,.app.collapsed{display:block}
+  .rail{position:static;height:auto;padding:8px 0 0;border-right:0;border-bottom:1px solid var(--line)}
+  .rail-logo{padding:0 16px 8px}.rail-toggle,.rail-product span{display:none}
+  .rail-product{padding:0 16px 8px;margin:0}
+  .rail-nav{flex-direction:row;overflow-x:auto}
+  .rail-item{white-space:nowrap;padding:8px 14px;border-left:0;border-bottom:2px solid transparent}
+  .rail-item.active{border-bottom-color:var(--accent)}
+  .rail-item .count{margin-left:4px}
+  .rail-persona{margin:0;padding:8px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rail-persona select{width:auto;margin:0}.rail-persona .hint{display:none}
+  .topbar{position:static;padding:8px 16px}.topbar-meta{margin-left:0}
+  .fg{flex-wrap:wrap}.seg{flex-wrap:wrap}
+  main{padding:16px}.grid2{grid-template-columns:1fr}details.prob ul{columns:1}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="top">
-    <div class="brand">
-      <label class="logo" id="logoBox" title="Click to replace the logo"><span id="logoTxt">Add Stretchline logo</span><input type="file" id="logoFile" accept="image/*"></label>
-      <div>
-        <h1>Inventory Control Tower</h1>
-        <div class="sub">Stretchline · stock position as of 3 Dec 2026 · prepared by Aistra</div>
-      </div>
-    </div>
-    <div class="ctl">
-      <span class="tag">Prototype · illustrative data</span>
-      <label class="f" for="plantSel">Plant <select id="plantSel" data-filter="plant"></select></label>
-    </div>
-  </div>
-  <nav id="tabs" role="tablist" aria-label="Views"></nav>
-</header>
-<main id="view"></main>
-<footer>All figures are illustrative and generated for this prototype; they are not Stretchline data. Volumes are scaled to the published output of about 1.5 billion metres a year, with Sri Lanka as the largest site, and yarn is valued near December 2026 Asian market prices. Plants, product families and article-code format follow public information. Customer names are placeholders. A live version would read the ERP stock ledger, purchase orders, the dye-house schedule, the order book and the lab-dip tracker.</footer>
+<div class="app" id="app">
+<nav class="rail" aria-label="Views">
+  <div class="rail-logo"><label class="logo" id="logoBox" title="Click to replace the logo"><span id="logoTxt">Add Stretchline logo</span><input type="file" id="logoFile" accept="image/*"></label><button class="rail-toggle" id="railToggle" aria-label="Collapse or expand the menu">«</button></div>
+  <div class="rail-product"><strong>Inventory Control Tower</strong><span>Stretchline</span></div>
+  <div class="rail-nav" id="tabs" role="tablist"></div>
+  <div class="rail-persona"><label for="persona">Viewing as</label>
+    <select id="persona" class="input"><option value="" selected>Select a persona</option><option>Operations (COO view)</option><option>Supply chain and planning</option><option>Procurement</option><option>Dye house and colour lab</option><option>Commercial and customer service</option><option>Finance (CFO view)</option><option>Plant manager</option></select>
+    <span class="hint">Views, filters and actions can be configured for each persona.</span></div>
+</nav>
+<div class="col">
+  <header class="topbar"><h1 id="tbTitle"></h1><div id="tbFilters" style="display:contents"></div>
+    <div class="topbar-meta"><span class="badge sample">Sample data</span><span class="snap">Snapshot 10 Dec 2026<br>Illustrative figures · prepared by Aistra</span></div></header>
+  <main id="view"></main>
+  <footer>All figures are illustrative and generated for this prototype; they are not Stretchline data. Volumes are scaled to the published output of about 1.5 billion metres a year, with Sri Lanka as the largest site, and yarn is valued near December 2026 Asian market prices. Thresholds in the rules (days, percentages) are placeholders for Stretchline's teams to set. Customer names are placeholders. A live version would read the ERP stock ledger, purchase orders, forecasts and the order book, the dye-house schedule and the lab-dip tracker.</footer>
+</div>
+</div>
 <aside id="drawer" aria-label="Detail" aria-hidden="true"><div class="dh"><h3 id="dTitle"></h3><button class="x" id="dClose" aria-label="Close detail">✕</button></div><div class="db" id="dBody"></div></aside>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -153,13 +192,14 @@ const PN=Object.fromEntries(PLANTS.map(p=>[p.id,p.name]));
 const YARNS=[
  {id:'NY',name:'Nylon 6.6 textured',price:4.0,lead:45,target:35,base:9000},
  {id:'PE',name:'Polyester textured',price:1.7,lead:30,target:30,base:6000},
- {id:'RN',name:'Recycled nylon',price:5.2,lead:60,target:45,base:2500},
- {id:'RP',name:'Recycled polyester',price:2.0,lead:45,target:40,base:2000},
- {id:'EL',name:'Elastane',price:4.5,lead:50,target:40,base:3000},
- {id:'RB',name:'Rubber thread',price:3.0,lead:40,target:35,base:2500},
+ {id:'RN',name:'Recycled nylon',price:5.2,lead:60,target:45,base:2500,cert:1},
+ {id:'RP',name:'Recycled polyester',price:2.0,lead:45,target:40,base:2000,cert:1},
+ {id:'EL',name:'Elastane',price:4.5,lead:50,target:40,base:3000,shelf:180},
+ {id:'RB',name:'Rubber thread',price:3.0,lead:40,target:35,base:2500,shelf:150},
  {id:'FU',name:'Fusible low-melt yarn',price:9.0,lead:75,target:50,base:400},
  {id:'SI',name:'Silicone',price:8.0,lead:60,target:45,base:300},
  {id:'DY',name:'Dyes and chemicals',price:6,lead:35,target:30,base:1200}];
+const YI=Object.fromEntries(YARNS.map(y=>[y.id,y]));
 const FORCE={LKEL:.42,CNEL:2.2,IDNY:.38,LKNY:1.9,MXRN:.45,UKRN:2.4,CNFU:.5,LKFU:1.8,USPE:2.1,MXPE:.5};
 const FAMS=[
  {id:'ST',name:'Bra straps',con:'Woven',cost:.05,w:[8,10,12,15,18]},
@@ -171,14 +211,16 @@ const FAMS=[
  {id:'SD',name:'Drawcords',con:'Braid',cost:.04,w:[5,6,8]},
  {id:'SB',name:'Tapes and bindings',con:'Woven',cost:.035,w:[10,15,20,25]},
  {id:'SH',name:'Performance elastics',con:'Woven',cost:.16,w:[25,40,50,75]}];
+const FI=Object.fromEntries(FAMS.map(f=>[f.id,f]));
 const CUST=['Intimates Brand A','Intimates Brand B','Activewear Brand C','Activewear Brand D','Retailer E','Retailer F','Basics Brand G','Medical OEM H'];
+const SEGS=['Intimates','Activewear','Retail','Other'];const SEG={'Intimates Brand A':'Intimates','Intimates Brand B':'Intimates','Activewear Brand C':'Activewear','Activewear Brand D':'Activewear','Retailer E':'Retail','Retailer F':'Retail','Basics Brand G':'Other','Medical OEM H':'Other'};
 const CORE=['Black','White','Nude 02'];
 const SEAS={SS27:['Apricot','Mist Blue','Pistachio','Plum'],AW26:['Sage','Ember','Graphite','Mulberry'],SS26:['Coral','Lilac','Sky','Navy'],AW25:['Rust','Blush','Forest','Aubergine']};
 const LIGHT=['Apricot','Mist Blue','Pistachio','Sage','Coral','Lilac','Sky','Blush'];
 const SEASONS=['Core','SS27','AW26','SS26','AW25'];
 const SEASON_LABEL={Core:'Core (continuity)',SS27:'SS27 (in production)',AW26:'AW26 (closing)',SS26:'SS26 (ended)',AW25:'AW25 (ended)'};
+const PSTAT={Core:'Current',SS27:'Current',AW26:'Closing',SS26:'Ended',AW25:'Ended'};
 
-// bought yarn and materials
 const RM=[];
 PLANTS.forEach(p=>YARNS.forEach(y=>{
   const daily=y.base*p.w*rnd(.8,1.2);const r=R();
@@ -192,7 +234,6 @@ PLANTS.forEach(p=>YARNS.forEach(y=>{
     excessKg:status==='Excess'?(cover-y.target)*daily:0,gapKg:status==='Short'?(y.target-cover)*daily:0});
 }));
 RM.forEach(x=>{x.excessValue=x.excessKg*x.price;x.gapValue=x.gapKg*x.price});
-// cross-plant transfers: pair short with excess for the same yarn
 const TRANSFERS=[];
 YARNS.forEach(y=>{
   const sh=RM.filter(x=>x.yarn===y.id&&x.status==='Short').map(x=>({x,left:x.gapKg})).sort((a,b)=>b.left-a.left);
@@ -200,22 +241,18 @@ YARNS.forEach(y=>{
   sh.forEach(s=>ex.forEach(e=>{if(s.left<1||e.left<1)return;const kg=Math.min(s.left,e.left);s.left-=kg;e.left-=kg;
     TRANSFERS.push({yarn:y.id,name:y.name,from:e.x.plant,to:s.x.plant,plant:s.x.plant,kg,value:kg*y.price,transit:Math.round(rnd(6,18)),lead:y.lead,toCover:s.x.cover})}));
 });
-// covered and dyed yarn
 const YTYPES=[['Covered elastane / nylon',6.4,60000],['Covered elastane / polyester',4.4,40000],['Covered rubber',4.2,30000],['Package-dyed nylon',5.0,50000],['Package-dyed polyester',2.6,35000]];
 const YN=[];
 PLANTS.forEach(p=>YTYPES.forEach(([name,price,base])=>{
   const kg=base*p.w*rnd(.6,1.4),age=Math.round(rnd(5,110)),alloc=rnd(.4,1);
   YN.push({plant:p.id,name,kg,value:kg*price,age,alloc,act:age>60?kg*price*(1-alloc):0});
 }));
-// undyed elastic
 const GR=[];
 PLANTS.forEach(p=>FAMS.forEach(f=>{
   const m=3e6*p.w*rnd(.6,1.4),age=Math.round(rnd(4,80)),alloc=rnd(.45,1),value=m*f.cost*.6;
   GR.push({plant:p.id,fam:f.id,name:f.name,con:f.con,m,value,age,alloc,wait:+rnd(1,9).toFixed(1),act:age>45?value*(1-alloc):0});
 }));
-// dye house
 const DYE=PLANTS.map(p=>{const lab=Math.round(rnd(6,26)*p.w*4+2);return{plant:p.id,lots:Math.round(rnd(20,60)*p.w*3+4),wait:+rnd(1.5,7).toFixed(1),util:rnd(.78,.98),lab,labLate:Math.round(lab*rnd(.15,.5)),redye:+rnd(2,7).toFixed(1)}});
-// finished rolls
 const FG=[];
 for(let i=0;i<220;i++){
   const p=wpick(PLANTS,PLANTS.map(x=>x.w)),f=pick(FAMS),w=pick(f.w),season=wpick(SEASONS,[.34,.22,.22,.14,.08]);
@@ -231,7 +268,6 @@ for(let i=0;i<220;i++){
     committed:value*share,unc:value*(1-share),liab,status,over:+rnd(0,12).toFixed(1)});
 }
 const bucket=a=>a<=30?0:a<=90?1:a<=180?2:a<=365?3:4, BUCKETS=['0–30 days','31–90 days','91–180 days','181–365 days','Over 365 days'];
-// orders at risk
 const ORD=[];
 for(let i=0;i<26;i++){
   const p=wpick(PLANTS,PLANTS.map(x=>x.w)),f=pick(FAMS),w=pick(f.w);
@@ -241,15 +277,16 @@ for(let i=0;i<26;i++){
   const due=Math.round(rnd(4,35)),delay=Math.round(rnd(2,14)),m=rnd(150000,1500000),value=m*f.cost*1.35;
   const risk=delay>9||due<8?'High':delay>5?'Medium':'Low';
   const tr=yarn&&TRANSFERS.find(t=>t.to===p.id&&t.yarn===yarn.yarn);
+  const fix=con==='Yarn shortage'?(tr?'Transfer yarn from another plant':'Expedite the purchase order'):con==='Dye-house queue'?'Re-sequence dye lots':con==='Shade approval pending'?'Escalate the shade approval':'Move to a plant with free capacity';
   const action=con==='Yarn shortage'?(tr?`Transfer ${kg(tr.kg)} of ${yarn.name} from ${PN[tr.from]} (about ${tr.transit} days in transit, against a ${tr.lead}-day supplier lead time)`:`Expedite the open purchase order for ${yarn.name} and split the delivery`)
     :con==='Dye-house queue'?'Re-sequence dye lots: run this order ahead of lots for stock that has not been called off'
     :con==='Shade approval pending'?'Escalate the lab-dip approval with the customer and pre-book the dye slot'
     :`Move the order to another plant with free ${f.con.toLowerCase()} capacity`;
-  ORD.push({id:'SO-'+(48100+i*7),plant:p.id,cust:pick(CUST),code:f.id+String(10000+Math.floor(R()*89999)).slice(0,5)+'-'+w,famName:f.name,con:f.con,shade:pick(CORE.concat(SEAS.SS27)),m,value,due,delay,risk,constraint:con,yarnName:yarn?yarn.name:null,action,air:value*rnd(.04,.09)});
+  ORD.push({id:'SO-'+(48100+i*7),plant:p.id,fam:f.id,cust:pick(CUST),code:f.id+String(10000+Math.floor(R()*89999)).slice(0,5)+'-'+w,famName:f.name,con:f.con,shade:pick(CORE.concat(SEAS.SS27)),m,value,due,delay,risk,constraint:con,yarnName:yarn?yarn.name:null,action,fix,air:value*rnd(.04,.09),
+    fixCost:value*(con==='Yarn shortage'?(tr?.012:.03):con==='Loom capacity'?.02:0)});
 }
 const OTIF=Object.fromEntries(PLANTS.map(p=>[p.id,rnd(.86,.95)]));
-const COGS=Object.fromEntries(PLANTS.map(p=>[p.id,0]));
-// leftover recovery routes
+const COGS=Object.fromEntries(PLANTS.map(p=>[p.id,p.w*1.5e9*.07/365]));
 const REC=FG.filter(x=>x.unc>0&&x.age>60).map(x=>{
   let route,rate,why;
   if(x.liab==='Customer-liable'){route='Bill customer liability';rate=1;why='Stock was made against a signed forecast, so the customer is liable for the uncalled quantity.'}
@@ -259,22 +296,76 @@ const REC=FG.filter(x=>x.unc>0&&x.age>60).map(x=>{
   else{route='Recycle or write off';rate=.05;why='Over a year old in a discontinued shade with no matching demand. Recycle and release the warehouse space.'}
   return{...x,route,rate,why,recover:x.unc*rate};
 });
-PLANTS.forEach(p=>{const t=sum(RM.filter(x=>x.plant===p.id),x=>x.value)+sum(YN.filter(x=>x.plant===p.id),x=>x.value)+sum(GR.filter(x=>x.plant===p.id),x=>x.value)+sum(FG.filter(x=>x.plant===p.id),x=>x.value);COGS[p.id]=p.w*1.5e9*.07/365});
+// ----- extensions for the question-led views (drawn after the base data so base figures stay stable)
+RM.forEach(x=>{const y=YI[x.yarn];x.cert=!!y.cert;x.age=Math.round(rnd(10,y.shelf?240:160));x.shelf=y.shelf||null;x.aged=!!(y.shelf&&x.age>y.shelf);x.agedValue=x.aged?x.value*rnd(.1,.3):0});
+GR.forEach(x=>{x.sched=rnd(.2,.6);x.dyeFc=x.value*x.sched*(1-x.alloc)});
+FG.forEach(x=>{x.superseded=R()<.08;x.moved=x.share>0&&R()<.06});
+const APPR=[];
+DYE.forEach(d=>{for(let i=0;i<d.lab;i++)APPR.push({plant:d.plant,cust:pick(CUST),shade:pick(SEAS.SS27),...(f=>({fam:f.id,famName:f.name}))(pick(FAMS)),age:i<d.labLate?Math.round(rnd(6,14)):Math.round(rnd(0,5)),blocked:rnd(8000,60000)})});
+const CUSTD=CUST.map((c,i)=>({name:c,letter:c.slice(-1),acc:[1.04,.93,.66,.88,.97,.78,.71,1.01][i],trend:[14,6,-22,9,-4,-12,-17,3][i],reorder:[14,28,35,21,42,35,45,30][i]}));
+const CUR=CORE.concat(SEAS.SS27);
+const SHORTS=[];
+PLANTS.forEach(p=>FAMS.forEach(f=>f.w.forEach(w=>CUR.forEach(sh=>{if(R()<.1)SHORTS.push({plant:p.id,fam:f.id,width:w,shade:sh,m:rnd(20000,220000)*(p.w/.3)})}))));
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const TF=MONTHS.map((_,i)=>i===11?1:.84+.16*i/11+rnd(-.03,.03));
+const SEASF=Array.from({length:16},()=>rnd(.9,1.1));
 
 // ---------- formatting ----------
 function usd(v){v=Math.abs(v)<.5?0:v;return v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e3?'$'+Math.round(v/1e3)+'K':'$'+Math.round(v)}
 function kg(v){return Math.round(v).toLocaleString('en-US')+' kg'}
 function mt(v){return v>=1e6?(v/1e6).toFixed(2)+'M m':Math.round(v/1e3)+'K m'}
 const pct=v=>Math.round(v*100)+'%';
-const STAT={Short:'crit','On target':'good',Excess:'warn',High:'crit',Medium:'serious',Low:'good','Ready to ship':'good','Awaiting call-off':'warn','Part-committed':'serious','No open order':'crit'};
+const STAT={Short:'crit','On target':'good',Excess:'warn',High:'crit',Medium:'serious',Low:'good','Ready to ship':'good','Awaiting call-off':'warn','Part-committed':'serious','No open order':'crit',Yes:'good',Partly:'warn',No:'crit',Open:'warn',Accepted:'serious',Done:'good',Destocking:'crit',Chasing:'serious',Slowing:'warn',Steady:'good'};
 const ICON={crit:'▼',good:'●',warn:'▲',serious:'◆'};
-const pill=s=>`<span class="pill"><b style="background:var(--${STAT[s]||'good'})"></b>${ICON[STAT[s]]||''} ${s}</span>`;
+const pill=s=>`<span class="pill" style="color:var(--${STAT[s]||'good'})">${ICON[STAT[s]]||''} ${s}</span>`;
 
-// ---------- state ----------
-const TABS=[['cockpit','Group cockpit'],['yarn','Yarn and materials'],['wip','Work in progress'],['finished','Finished goods'],['orders','Order risk'],['recovery','Leftover recovery'],['actions','Recommendations']];
-const S={tab:'cockpit',plant:'ALL',fg:{cust:'ALL',fam:'ALL',season:'ALL',status:'ALL'},ord:{risk:'ALL'},rec:{route:'ALL'},act:{type:'ALL'},sort:{}};
-const inP=x=>S.plant==='ALL'||x.plant===S.plant;
-const plantLabel=()=>S.plant==='ALL'?'all plants':PN[S.plant];
+// ---------- problems and state ----------
+const TABS=[['cockpit','Group cockpit'],['demand','Demand signal'],['yarn','Yarn and materials'],['wip','Work in progress and colour'],['finished','Finished goods and mix'],['leftovers','Leftovers and liability'],['orders','Order risk'],['actions','Action centre']];
+const TN=Object.fromEntries(TABS);
+const PROBLEMS=[
+ [1,'Demand','Order commitments have shortened, so yarn is bought on forecast','Yes','demand'],
+ [2,'Demand','Customer factories closing or merging move orders mid-programme','Partly','finished'],
+ [3,'Demand','Customers are moving in opposite directions','Yes','demand'],
+ [4,'Demand','Orders come from garment factories, later than the brand forecast','Yes','demand'],
+ [5,'Demand','Tariff shifts move orders between countries','Partly','yarn'],
+ [6,'Procurement','Long lead times on imported yarn','Yes','yarn'],
+ [7,'Procurement','One plant is short of a yarn that another holds in excess','Yes','yarn'],
+ [8,'Procurement','Minimum buy quantities exceed what orders need','Yes','yarn'],
+ [9,'Procurement','Yarn price swings lead to buying ahead','Partly','yarn'],
+ [10,'Procurement','Supplier delays and freight shocks','Partly','orders'],
+ [11,'Procurement','Recycled yarn must stay traceable and separate','Yes','yarn'],
+ [12,'Production','Stock builds at every stage','Yes','cockpit'],
+ [13,'Production','Dyeing ahead of firm orders locks stock to one customer','Yes','wip'],
+ [14,'Production','The dye-house queue delays orders','Partly','wip'],
+ [15,'Production','Shade approvals hold up production','Yes','wip'],
+ [16,'Production','Off-shade lots and re-dyes','Partly','wip'],
+ [17,'Production','Overruns above the order quantity','Yes','finished'],
+ [18,'Finished goods','Customer-specific stock has no second buyer','Yes','leftovers'],
+ [19,'Finished goods','Finished rolls wait for call-off','Yes','finished'],
+ [20,'Finished goods','Stock left from ended programmes','Yes','leftovers'],
+ [21,'Finished goods','Old and new material versions held side by side','Yes','finished'],
+ [22,'Finished goods','Elastane and rubber degrade in storage','Yes','yarn'],
+ [23,'Finished goods','Book stock and physical stock drift apart','No',null],
+ [24,'Finished goods','Physical loss from weather or fire','No',null],
+ [25,'Network','No single view of stock across six countries','Yes','cockpit'],
+ [26,'Network','Plant closures and consolidation strand stock','Yes','cockpit'],
+ [27,'Network','Different systems and codes at each plant','Partly','actions'],
+ [28,'Service','Late elastic stops the garment line','Yes','orders'],
+ [29,'Service','Air freight used to recover dates','Yes','orders'],
+ [30,'Service','Fast reorders from brands chasing stock','Partly','finished'],
+ [31,'Finance','Rising stock days','Yes','cockpit'],
+ [32,'Finance','Write-downs on old stock','Yes','leftovers'],
+ [33,'Finance','Disputes over who pays for leftovers','Partly','leftovers'],
+ [34,'Finance','Customers paying later','No',null],
+ [35,'Finance','Thin margins','No',null],
+ [36,'Sustainability','Dead stock going to waste','Partly','leftovers']
+].map(([id,group,text,fit,view])=>({id,group,text,fit,view}));
+const S={tab:'cockpit',plant:'ALL',seg:'ALL',fam:'ALL',fg:{cust:'ALL',fam:'ALL',season:'ALL',status:'ALL'},mix:{fam:'ST'},ord:{risk:'ALL'},rec:{route:'ALL'},act:{type:'ALL',view:'ALL'},sort:{},status:{}};
+const cf=x=>(S.seg==='ALL'||x.cust===undefined||SEG[x.cust]===S.seg)&&(S.fam==='ALL'||x.fam===undefined||x.fam===S.fam);
+const inP=x=>(S.plant==='ALL'||x.plant===S.plant)&&cf(x);
+const filtered=()=>S.seg!=='ALL'||S.fam!=='ALL';
+const selP=()=>PLANTS.filter(p=>S.plant==='ALL'||p.id===S.plant);
+const plantLabel=()=>(S.plant==='ALL'?'all plants':PN[S.plant])+(S.seg!=='ALL'?', '+S.seg.toLowerCase()+' customers':'')+(S.fam!=='ALL'?', '+FI[S.fam].name.toLowerCase():'');
 const REG={};
 
 function table(id,cols,rows,kind){
@@ -285,168 +376,335 @@ function table(id,cols,rows,kind){
   return `<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th class="${c.num?'n':''}"><button data-sort="${id}:${i}:${c.num?1:0}">${c.label}${st&&st.i===i?(st.d>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr ${kind?`tabindex="0" data-row="${id}:${i}"`:''}>${cols.map(c=>`<td class="${c.num?'n':''}">${c.f?c.f(r):c.v(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const tile=(k,v,n)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n||''}</div></div>`;
-const lead=(h,p)=>`<div class="lead"><h2>${h}</h2><p>${p}</p></div>`;
-const sel=(key,val,opts)=>`<select id="f-${key.replace('.','-')}" data-filter="${key}">${opts.map(([v,l])=>`<option value="${v}"${v===val?' selected':''}>${l}</option>`).join('')}</select>`;
-function bars(rows,max,colors){ // rows:[{lab,segs:[{v,tip}],val,tick}]
-  return `<div class="bars">${rows.map(r=>`<div class="bar"><div class="lab">${r.lab}</div><div class="track">${r.segs.map((s,i)=>s.v>0?`<div class="seg" data-tip="${s.tip}" style="width:${Math.max(.6,s.v/max*100)}%;background:var(--${colors[i]})"></div>`:'').join('')}${r.tick!=null?`<div class="tick" data-tip="Target ${r.tick} days" style="left:${Math.min(100,r.tick/max*100)}%"></div>`:''}</div><div class="val">${r.val}</div></div>`).join('')}</div>`;
+const sel=(key,val,opts)=>`<select class="input" id="f-${key.replace('.','-')}" data-filter="${key}">${opts.map(([v,l])=>`<option value="${v}"${v===val?' selected':''}>${l}</option>`).join('')}</select>`;
+function bars(rows,max,colors){
+  return `<div class="bars">${rows.map(r=>`<div class="bar"><div class="lab">${r.lab}</div><div class="track">${r.segs.map((s,i)=>s.v>0?`<div class="seg" data-tip="${s.tip}" style="width:${Math.max(.6,s.v/max*100)}%;background:var(--${colors[i]})"></div>`:'').join('')}${r.tick!=null?`<div class="tick" data-tip="Target ${r.tick} days" style="left:${Math.min(100,r.tick/max*100)}%"></div>`:''}${r.tick2!=null?`<div class="tick lt" data-tip="Supplier lead time ${r.tick2} days" style="left:${Math.min(100,r.tick2/max*100)}%"></div>`:''}</div><div class="val">${r.val}</div></div>`).join('')}</div>`;
 }
 const legend=items=>`<div class="legend">${items.map(([c,l])=>`<span><i style="background:var(--${c})"></i>${l}</span>`).join('')}</div>`;
+const svg=(w,h,label,inner)=>`<svg class="ch" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${inner}</svg>`;
+const div=(v,pos,neg)=>{const a=Math.max(-1,Math.min(1,v));return a>=0?`color-mix(in srgb,var(--${pos}) ${Math.round(a*70)}%,var(--mid))`:`color-mix(in srgb,var(--${neg}) ${Math.round(-a*42)}%,var(--mid))`};
 
 // ---------- aggregates ----------
-const STAGES=[['RM','Bought yarn and materials','yarn'],['YN','Covered and dyed yarn','wip'],['GR','Undyed elastic','wip'],['FG','Finished rolls','finished']];
+const STAGES=[['RM','Bought yarn and materials','yarn','Bought yarn'],['YN','Covered and dyed yarn','wip','Covered and dyed yarn'],['GR','Undyed elastic','wip','Undyed elastic'],['FG','Finished rolls','finished','Finished rolls']];
 function stage(id,plant){
-  const f=x=>plant==='ALL'||x.plant===plant;
+  const f=x=>(plant==='ALL'||x.plant===plant)&&cf(x);
   if(id==='RM'){const a=RM.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.excessValue)}}
   if(id==='YN'){const a=YN.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.act)}}
   if(id==='GR'){const a=GR.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.act)}}
   const a=FG.filter(f);return{v:sum(a,x=>x.value),act:sum(a,x=>x.unc)};
 }
+function totals(){const st=STAGES.map(([id,name,tab,short])=>({id,name,tab,short,...stage(id,S.plant)}));const total=sum(st,x=>x.v);return{st,total,act:sum(st,x=>x.act),days:total/sum(selP(),p=>COGS[p.id])}}
+function horizon(){
+  const rm=RM.filter(inP),wk=sum(rm,x=>x.daily*x.price)*7;
+  const weeks=SEASF.map((f,i)=>{const n=i+1,fs=n<=2?1:Math.max(.08,1-(n-2)/11),d=wk*f;return{n,firm:d*fs,fc:d*(1-fs)}});
+  const yw=Math.min(16,(sum(rm,x=>x.value)+sum(rm,x=>x.poValue))/wk);
+  let exp=0,firm=0;weeks.forEach(w=>{const part=Math.max(0,Math.min(1,yw-(w.n-1)));exp+=w.fc*part;firm+=w.firm*part});
+  return{weeks,yw,exp,firm,wk};
+}
+function custRows(){
+  const fg=FG.filter(inP);
+  const rows=CUSTD.filter(c=>S.seg==='ALL'||SEG[c.name]===S.seg).map(c=>{const z=fg.filter(x=>x.cust===c.name);return{...c,stock:sum(z,x=>x.value),left:sum(z,x=>x.unc)}});
+  const med=[...rows].map(r=>r.left).sort((a,b)=>a-b)[Math.floor(rows.length/2)]||0;
+  rows.forEach(r=>{r.high=r.left>=med;r.dir=r.trend<0&&r.high?'Destocking':r.trend>=0&&!r.high?'Chasing':r.trend<0?'Slowing':'Steady'});
+  return{rows,med};
+}
+function mixCells(fam){
+  const f=FI[fam],fg=FG.filter(x=>inP(x)&&x.fam===fam&&CUR.includes(x.shade)&&x.unc>0),sh=SHORTS.filter(x=>inP(x)&&x.fam===fam);
+  return CUR.map(shade=>f.w.map(w=>{const long=sum(fg.filter(x=>x.shade===shade&&x.width===w),x=>x.m*(1-x.share)),short=sum(sh.filter(x=>x.shade===shade&&x.width===w),x=>x.m);return{fam,famName:f.name,shade,width:w,long,short,net:long-short}}));
+}
+function mixAll(){let short=0,long=0,cover=0,nShort=0,nLong=0;FAMS.forEach(f=>{const cells=mixCells(f.id).flat();const s=sum(cells,c=>Math.max(0,-c.net)),l=sum(cells,c=>Math.max(0,c.net));nShort+=cells.filter(c=>c.net<0).length;nLong+=cells.filter(c=>c.net>0).length;const und=sum(GR.filter(x=>inP(x)&&x.fam===f.id),x=>x.m*(1-x.alloc));short+=s*f.cost;long+=l*f.cost;cover+=Math.min(s,und)*f.cost});return{short,long,cover,nShort,nLong}}
 function recs(){
-  const tr=TRANSFERS.filter(inP),rmEx=RM.filter(x=>inP(x)&&x.status==='Excess'),rc=REC.filter(inP),fg=FG.filter(inP),od=ORD.filter(inP),dy=DYE.filter(inP);
+  const tr=TRANSFERS.filter(inP),rm=RM.filter(inP),rmEx=rm.filter(x=>x.status==='Excess'),rc=REC.filter(inP),fg=FG.filter(inP),od=ORD.filter(inP),dy=DYE.filter(inP),gr=GR.filter(inP),ap=APPR.filter(inP);
   const by=r=>sum(rc.filter(x=>x.route===r),x=>x.recover), n=r=>rc.filter(x=>x.route===r).length;
-  const call=fg.filter(x=>x.status==='Awaiting call-off'&&x.age>60);
-  const atRisk=od.filter(x=>x.risk!=='Low');
-  const seasonalUnc=sum(fg.filter(x=>!CORE.includes(x.shade)),x=>x.unc);
-  const late=sum(dy,x=>x.labLate);
+  const call=fg.filter(x=>x.status==='Awaiting call-off'&&x.age>60),atRisk=od.filter(x=>x.risk!=='Low');
+  const h=horizon(),cu=custRows().rows,weak=cu.filter(c=>c.acc<.8),mx=mixAll();
+  const below=rm.filter(x=>x.status==='Short'&&x.cover<x.lead),cert=rm.filter(x=>x.cert&&x.status==='Excess'),aged=rm.filter(x=>x.aged);
+  const late=ap.filter(x=>x.age>5),hot=dy.filter(x=>x.util>.92),red=dy.filter(x=>x.redye>5);
+  const over=fg.filter(x=>x.over>8),sup=fg.filter(x=>x.superseded),mov=fg.filter(x=>x.moved),prov=fg.filter(x=>x.unc>0&&x.age>120&&x.age<=180);
+  const T=totals(),hi=T.st.filter(x=>x.v&&x.act/x.v>.25);
+  const O='Operational',C='Capability build';
   return[
-   {type:'Operational',title:'Move excess yarn between plants before buying more',value:sum(tr,x=>x.value),basis:`${tr.length} transfers that pair a plant short of a yarn with a plant holding excess of the same yarn. Value is the yarn that no longer needs to be purchased.`,owner:'Group supply chain',horizon:'This week',tab:'yarn'},
-   {type:'Operational',title:'Defer open purchase orders on yarn already in excess',value:sum(rmEx,x=>x.poValue),basis:`${rmEx.length} plant and yarn combinations hold more than 1.5 times target cover and still have purchase orders inbound.`,owner:'Procurement',horizon:'This week',tab:'yarn'},
-   {type:'Operational',title:'Bill customers for leftover stock they are liable for',value:by('Bill customer liability'),basis:`${n('Bill customer liability')} lots made against signed forecasts and not called off for over 60 days.`,owner:'Commercial and finance',horizon:'This month',tab:'recovery'},
-   {type:'Operational',title:'Allocate leftover core-shade rolls to continuity orders',value:by('Reuse on continuity order'),basis:`${n('Reuse on continuity order')} leftover lots in Black, White or Nude that match widths still in production.`,owner:'Planning',horizon:'This week',tab:'recovery'},
-   {type:'Operational',title:'Re-dye light seasonal leftovers to black',value:by('Re-dye to black'),basis:`${n('Re-dye to black')} lots in light shades from past seasons. Value is net of an assumed 35% re-dye and handling cost.`,owner:'Dye house',horizon:'This month',tab:'recovery'},
-   {type:'Operational',title:'Chase call-offs on finished stock waiting over 60 days',value:sum(call,x=>x.value),basis:`${call.length} fully committed lots that customers have not yet called off. Value is stock that converts to cash on shipment.`,owner:'Customer service',horizon:'This week',tab:'finished'},
-   {type:'Operational',title:'Protect orders that will ship late on current plan',value:sum(atRisk,x=>x.value),basis:`${atRisk.length} open orders rated high or medium risk. Value is the sales value of those orders.`,owner:'Plant operations',horizon:'Today',tab:'orders'},
-   {type:'Operational',title:'Clear shade approvals pending more than 5 days',value:null,metric:late+' approvals',basis:'Lab-dip approvals older than 5 days hold undyed stock in the queue and push orders late.',owner:'Colour lab',horizon:'This week',tab:'wip'},
-   {type:'Capability build',title:'Hold stock undyed and dye to order on high-shade families',value:seasonalUnc*.25,basis:'Estimate: a quarter of uncommitted finished stock in seasonal shades would not have been dyed if the decision had been made at call-off.',owner:'Operations and planning',horizon:'2 to 3 quarters',tab:'wip'},
-   {type:'Capability build',title:'Leftover-matching agent across all plants',value:sum(rc,x=>x.recover)*.3,basis:'Estimate: 30% uplift on leftover recovery from matching every new order against leftover stock by construction, width and shade tolerance before a production order is raised.',owner:'Planning and IT',horizon:'1 to 2 quarters',tab:'recovery'},
-   {type:'Capability build',title:'Sense demand from garment-factory bookings, not brand forecasts',value:null,metric:'Fewer shortages and less excess yarn',basis:'Yarn is bought on brand forecasts, while orders come from garment factories. Reading factory bookings and call-off patterns narrows the gap between the two.',owner:'Commercial and planning',horizon:'2 to 3 quarters',tab:'orders'},
-   {type:'Capability build',title:'One yarn pool and one cover policy for the group',value:null,metric:'Lower safety stock',basis:'Common yarns are held plant by plant with local rules. A group pool with a single cover policy lets plants share safety stock.',owner:'Group supply chain',horizon:'2 quarters',tab:'yarn'},
-   {type:'Capability build',title:'Encode liability rules per customer programme',value:sum(rc.filter(x=>x.liab==='Under discussion'),x=>x.unc),basis:'Value is leftover stock where liability is still under discussion. Recording the agreed rule per programme removes the dispute.',owner:'Commercial',horizon:'1 quarter',tab:'recovery'}];
+   {id:'r01',view:'demand',p:[1],type:O,title:'Cap yarn buys against unconfirmed forecast',value:h.exp,trigger:'Yarn on hand and on order covers weeks where firm orders are below 100% of planned demand.',basis:`Yarn already bought covers ${h.yw.toFixed(1)} weeks. Firm orders back ${usd(h.firm)} of it; the rest was bought against forecast. Buy common yarns early and customer-specific yarns late.`,owner:'Procurement and planning',horizon:'This month'},
+   {id:'r02',view:'demand',p:[4],type:O,title:'Discount weak forecasts when buying yarn',value:null,metric:weak.length+' customers',trigger:'A customer has called off less than 80% of its forecast over the last four quarters.',basis:`${weak.map(c=>c.name).join(', ')||'No customer'} called off under 80% of forecast. Scale their forecasts by their own accuracy before they drive a purchase.`,owner:'Commercial and planning',horizon:'This month'},
+   {id:'r03',view:'demand',p:[3,30],type:O,title:'Shift undyed stock and capacity from destocking customers to those chasing',value:null,metric:cu.filter(c=>c.dir==='Destocking').length+' destocking, '+cu.filter(c=>c.dir==='Chasing').length+' chasing',trigger:'Order trend is falling while leftovers build for one customer, and rising with low stock for another.',basis:'Customers placed by order trend and leftover stock. Release undyed stock reserved for destocking customers to those reordering fast.',owner:'Planning',horizon:'This week'},
+   {id:'r04',view:'yarn',p:[7,5],type:O,title:'Move excess yarn between plants before buying more',value:sum(tr,x=>x.value),trigger:'One plant is below 60% of target cover and another is above 150% for the same yarn.',basis:`${tr.length} transfers that pair a short plant with an excess plant. Value is the yarn that no longer needs to be purchased.`,owner:'Group supply chain',horizon:'This week'},
+   {id:'r05',view:'yarn',p:[8,9],type:O,title:'Defer open purchase orders on yarn already in excess',value:sum(rmEx,x=>x.poValue),trigger:'Cover is above 1.5 times target and a purchase order is still inbound.',basis:`${rmEx.length} plant and yarn lines hold more than 1.5 times target cover with orders inbound. Pool minimum buys across plants.`,owner:'Procurement',horizon:'This week'},
+   {id:'r06',view:'yarn',p:[6,10],type:O,title:'Reorder now where cover is below supplier lead time',value:sum(below,x=>x.gapValue),trigger:'A yarn is short and its days of cover are fewer than the supplier lead time.',basis:`${below.length} lines will run out before a new order can arrive. Expedite, split deliveries, or qualify a second source.`,owner:'Procurement',horizon:'Today'},
+   {id:'r07',view:'yarn',p:[11],type:O,title:'Use certified recycled yarn first and keep it separate',value:sum(cert,x=>x.excessValue),trigger:'Certified recycled yarn is held above target cover.',basis:`${cert.length} certified lines are in excess. Certified stock is tracked as its own line so it is not mixed with virgin yarn or stranded.`,owner:'Warehouse and compliance',horizon:'This month'},
+   {id:'r08',view:'yarn',p:[22],type:O,title:'Test and use first the elastane and rubber past shelf life',value:sum(aged,x=>x.agedValue),trigger:'The oldest lot of elastane is over 180 days old, or rubber thread over 150 days.',basis:`${aged.length} lines hold lots past the shelf-life rule. Test before use and consume oldest first.`,owner:'Quality and warehouse',horizon:'This week'},
+   {id:'r09',view:'wip',p:[13],type:O,title:'Hold undyed: dye seasonal shades only against a call-off',value:sum(gr,x=>x.dyeFc),trigger:'Undyed stock is scheduled to dye with no firm order allocated to it.',basis:'Value is undyed elastic scheduled for dyeing in the next fortnight that is not allocated to a firm order. Left undyed, it can still become any shade.',owner:'Operations and planning',horizon:'This week'},
+   {id:'r10',view:'wip',p:[14],type:O,title:'Sequence dye lots by order due date at full dye houses',value:null,metric:sum(hot,x=>x.lots)+' lots, '+hot.length+(hot.length===1?' plant':' plants'),trigger:'Dye-house utilisation is above 92%.',basis:'At these plants, stock that has not been called off competes with orders that are due. Move overflow lots to a plant with spare capacity.',owner:'Dye house',horizon:'This week'},
+   {id:'r11',view:'wip',p:[15],type:O,title:'Clear shade approvals pending more than 5 days',value:sum(late,x=>x.blocked),trigger:'A lab-dip approval has been with the customer for more than 5 days.',basis:`${late.length} approvals are overdue. Value is the orders they block. Escalate with the customer and pre-book the dye slot.`,owner:'Colour lab',horizon:'This week'},
+   {id:'r12',view:'wip',p:[16],type:O,title:'Review recipes where the re-dye rate is above 5%',value:null,metric:red.length+(red.length===1?' plant':' plants'),trigger:'Re-dye rate at a plant exceeds 5% of lots.',basis:`${red.map(x=>PN[x.plant]).join(', ')||'No plant'} above the threshold. Review recipes on repeat-offender shades.`,owner:'Colour lab',horizon:'This month'},
+   {id:'r13',view:'finished',p:[19],type:O,title:'Chase call-offs on finished stock waiting over 60 days',value:sum(call,x=>x.value),trigger:'A fully committed lot has not been called off after 60 days. A first chase goes out at 30 days.',basis:`${call.length} committed lots not yet called off. Value is stock that converts to cash on shipment. Agree storage terms beyond 60 days.`,owner:'Customer service',horizon:'This week'},
+   {id:'r14',view:'finished',p:[30,3],type:O,title:'Cover short shades and widths from undyed stock',value:mx.cover,trigger:'A shade and width is short against open demand while unallocated undyed stock exists in the same family.',basis:`${mx.nShort} shade and width combinations are short while ${mx.nLong} are long. Value is the shortfall that unallocated undyed stock can cover.`,owner:'Planning',horizon:'This week'},
+   {id:'r15',view:'finished',p:[17],type:O,title:'Tighten the overrun allowance where lots run over 8%',value:sum(over,x=>x.value*x.over/100),trigger:'A lot was made more than 8% above the order quantity.',basis:`${over.length} lots ran more than 8% over. Value is the overrun portion. Offer it on the next order.`,owner:'Production planning',horizon:'This month'},
+   {id:'r16',view:'finished',p:[21],type:O,title:'Run down superseded-specification stock first',value:sum(sup,x=>x.value),trigger:'A lot is made to a specification that has since been replaced.',basis:`${sup.length} lots are in a superseded specification. Allocate them before releasing the new version.`,owner:'Planning',horizon:'This month'},
+   {id:'r17',view:'finished',p:[2],type:O,title:'Confirm the new ship-to for stock made for a factory that has moved',value:sum(mov,x=>x.committed),trigger:'The ship-to factory on an open order has closed, merged or changed.',basis:`${mov.length} committed lots have a changed ship-to. Confirm the destination with the brand and redirect.`,owner:'Customer service',horizon:'This week'},
+   {id:'r18',view:'leftovers',p:[18,33],type:O,title:'Bill customers for leftover stock they are liable for',value:by('Bill customer liability'),trigger:'A leftover lot was made against a signed forecast and is older than 60 days.',basis:`${n('Bill customer liability')} lots covered by signed forecasts.`,owner:'Commercial and finance',horizon:'This month'},
+   {id:'r19',view:'leftovers',p:[18,36],type:O,title:'Allocate leftover core-shade rolls to continuity orders',value:by('Reuse on continuity order'),trigger:'A leftover lot is Black, White or Nude in a width still in production.',basis:`${n('Reuse on continuity order')} lots can replace new production.`,owner:'Planning',horizon:'This week'},
+   {id:'r20',view:'leftovers',p:[18,36],type:O,title:'Re-dye light seasonal leftovers to black',value:by('Re-dye to black'),trigger:'A leftover lot is in a light shade from a past season.',basis:`${n('Re-dye to black')} lots. Value is net of an assumed 35% re-dye and handling cost.`,owner:'Dye house',horizon:'This month'},
+   {id:'r21',view:'leftovers',p:[20],type:O,title:'Offer ended-programme stock back to the customer, then sell on',value:by('Offer or secondary sale'),trigger:'A leftover lot is a dark seasonal shade under a year old.',basis:`${n('Offer or secondary sale')} lots. Offer for repeat styles within 30 days of programme end.`,owner:'Commercial',horizon:'This month'},
+   {id:'r22',view:'leftovers',p:[32],type:O,title:'Act on stock before it reaches provision age',value:sum(prov,x=>x.unc),trigger:'Uncommitted stock is between 120 and 180 days old.',basis:`${prov.length} lots will reach the assumed 180-day provision age within 60 days. Route them now.`,owner:'Finance and planning',horizon:'This month'},
+   {id:'r23',view:'leftovers',p:[33],type:C,title:'Record the liability rule for each customer programme at order',value:sum(rc.filter(x=>x.liab==='Under discussion'),x=>x.unc),trigger:'Leftover stock exists where liability has not been agreed.',basis:'Value is leftover stock where liability is still under discussion.',owner:'Commercial',horizon:'1 quarter'},
+   {id:'r24',view:'orders',p:[28,29,10],type:O,title:'Protect late orders with the cheapest fix before air freight',value:sum(atRisk,x=>x.value),trigger:'An open order is projected to ship more than 5 days late or is due within 8 days.',basis:`${atRisk.length} orders at high or medium risk. Cheapest fixes cost about ${usd(sum(atRisk,x=>x.fixCost))} against ${usd(sum(atRisk,x=>x.air))} if all were air freighted.`,owner:'Plant operations',horizon:'Today'},
+   {id:'r25',view:'cockpit',p:[12,31,25],type:O,title:'Set stock-day targets by stage and plant, and review weekly',value:null,metric:hi.length+' stages over 25% needing action',trigger:'More than 25% of a stage needs action, or stock days are above target.',basis:`Stock days are ${Math.round(T.days)} against a target of 48. Stages over the threshold: ${hi.map(x=>x.short).join(', ')||'none'}.`,owner:'Operations and finance',horizon:'This month'},
+   {id:'r26',view:'cockpit',p:[26],type:C,title:'Site run-down plan: list every lot at a plant, by stage, to redeploy',value:null,metric:'Per plant, on demand',trigger:'A site is consolidated, resized or closed.',basis:'Select a plant in the header to see all its stock by stage, with a route for each item before the site changes.',owner:'Group supply chain',horizon:'1 quarter'},
+   {id:'r27',view:'actions',p:[27],type:C,title:'Agree common article, shade and customer codes across plants',value:null,metric:'One item list',trigger:'Plants use different codes for the same article or shade.',basis:'The tower sits on top of each plant system and maps local codes to one list. A common code set makes transfers and matching reliable.',owner:'IT and planning',horizon:'2 quarters'},
+   {id:'r28',view:'leftovers',p:[18,36],type:C,title:'Leftover-matching agent across all plants',value:sum(rc,x=>x.recover)*.3,trigger:'A new order is entered.',basis:'Estimate: 30% uplift on leftover recovery from matching every new order against leftover stock by construction, width and shade tolerance before a production order is raised.',owner:'Planning and IT',horizon:'1 to 2 quarters'},
+   {id:'r29',view:'demand',p:[1,4],type:C,title:'Sense demand from garment-factory bookings and call-off patterns',value:null,metric:'Earlier demand signal',trigger:'Brand forecast and factory bookings diverge.',basis:'Reading factory bookings narrows the gap between what brands forecast and what factories order.',owner:'Commercial and planning',horizon:'2 to 3 quarters'}];
+}
+const CASH=['r04','r05','r18','r19','r20'];
+
+// ---------- charts ----------
+function chFlow(st){
+  const W=720,H=230,bw=118,gap=(W-4*bw)/3,mx=Math.max(...st.map(x=>x.v)),hmax=128,base=180;
+  let o='';
+  st.forEach((x,i)=>{const X=i*(bw+gap),h=Math.max(6,x.v/mx*hmax),ha=x.v?h*x.act/x.v:0,hh=h-ha;
+    if(i<3){const n=st[i+1],h2=Math.max(6,n.v/mx*hmax);o+=`<polygon points="${X+bw+4},${base-h} ${X+bw+gap-4},${base-h2} ${X+bw+gap-4},${base} ${X+bw+4},${base}" fill="var(--line)" opacity=".55"/><text x="${X+bw+gap/2}" y="${base-6}" text-anchor="middle">→</text>`}
+    o+=`<g data-tab="${x.tab}" tabindex="0" role="link" aria-label="Open ${x.name}"><rect x="${X}" y="${base-hh}" width="${bw}" height="${Math.max(0,hh-(ha>2?2:0))}" fill="var(--s1)" data-tip="${x.name}: ${usd(x.v-x.act)} healthy"/>`+(ha>0?`<rect x="${X}" y="${base-h}" width="${bw}" height="${ha}" rx="4" fill="var(--s2)" data-tip="${x.name}: ${usd(x.act)} needs action"/>`:'')+`</g>`;
+    o+=`<text class="b" x="${X+bw/2}" y="${base-h-22}" text-anchor="middle">${x.short}</text><text class="v" x="${X+bw/2}" y="${base-h-8}" text-anchor="middle">${usd(x.v)}</text><text x="${X+bw/2}" y="${base+16}" text-anchor="middle">${x.v?pct(x.act/x.v):'0%'} needs action</text>`});
+  return svg(W,H,'Stock flow from bought yarn to finished rolls',o+`<line class="axis" x1="0" x2="${W}" y1="${base}" y2="${base}"/>`);
+}
+function chLine(vals,target,labels){
+  const W=720,H=210,l=34,r=44,t=16,b=26,mn=Math.min(target,...vals)*.92,mxv=Math.max(target,...vals)*1.06;
+  const x=i=>l+i*(W-l-r)/(vals.length-1),y=v=>t+(mxv-v)/(mxv-mn)*(H-t-b);
+  let o='';[mn,(mn+mxv)/2,mxv].forEach(g=>{o+=`<line class="grid" x1="${l}" x2="${W-r}" y1="${y(g)}" y2="${y(g)}"/><text x="${l-6}" y="${y(g)+4}" text-anchor="end">${Math.round(g)}</text>`});
+  const pts=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  o+=`<polygon points="${l},${H-b} ${pts} ${W-r},${H-b}" fill="var(--s1)" opacity=".1"/><polyline points="${pts}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  o+=`<line x1="${l}" x2="${W-r}" y1="${y(target)}" y2="${y(target)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text class="v" x="${W-r+4}" y="${y(target)+4}">Target ${target}</text>`;
+  vals.forEach((v,i)=>{o+=`<circle cx="${x(i)}" cy="${y(v)}" r="9" fill="transparent" data-tip="${labels[i]} 2026: ${Math.round(v)} days"/>`;if(i%2===1||i===vals.length-1)o+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${labels[i]}</text>`});
+  const n=vals.length-1;o+=`<circle cx="${x(n)}" cy="${y(vals[n])}" r="4.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/><text class="b" x="${x(n)-8}" y="${y(vals[n])-9}" text-anchor="end">${Math.round(vals[n])} days</text>`;
+  return svg(W,H,'Stock days by month against target',o);
+}
+function chHorizon(h){
+  const W=720,H=250,l=46,r=10,t=30,b=26,mx=Math.max(...h.weeks.map(w=>w.firm+w.fc))*1.05,bw=(W-l-r)/16,y=v=>t+(mx-v)/mx*(H-t-b);
+  let o='';[0,mx/2,mx].forEach(g=>{o+=`<line class="grid" x1="${l}" x2="${W-r}" y1="${y(g)}" y2="${y(g)}"/><text x="${l-6}" y="${y(g)+4}" text-anchor="end">${usd(g)}</text>`});
+  const xw=l+h.yw*bw;o+=`<rect x="${l}" y="${t-4}" width="${xw-l}" height="${H-t-b+4}" fill="var(--accent)" opacity=".07"/>`;
+  h.weeks.forEach((w,i)=>{const X=l+i*bw+3,ww=bw-6,yf=y(w.firm),yt=y(w.firm+w.fc);
+    o+=`<rect x="${X}" y="${yf}" width="${ww}" height="${H-b-yf}" fill="var(--s1)" data-tip="Week ${w.n}: ${usd(w.firm)} of yarn demand backed by firm orders"/>`;
+    if(w.fc>mx*.004)o+=`<rect x="${X}" y="${yt}" width="${ww}" height="${Math.max(1,yf-yt-2)}" rx="3" fill="var(--s2)" data-tip="Week ${w.n}: ${usd(w.fc)} of yarn demand is forecast only"/>`;
+    if(i%2===0)o+=`<text x="${X+ww/2}" y="${H-8}" text-anchor="middle">W${w.n}</text>`});
+  o+=`<line x1="${xw}" x2="${xw}" y1="${t-8}" y2="${H-b}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><text class="b" x="${Math.min(xw,W-r)}" y="${t-12}" text-anchor="${xw>W-190?'end':'middle'}">Yarn bought covers to week ${h.yw.toFixed(1)}</text>`;
+  return svg(W,H,'Weekly yarn demand split into firm orders and forecast',o+`<line class="axis" x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}"/>`);
+}
+function chQuad(c){
+  const W=720,H=330,l=56,r=16,t=44,b=34,mx=Math.max(1,...c.rows.map(x=>x.left))*1.15,x=v=>l+(v+30)/60*(W-l-r),y=v=>t+(mx-v)/mx*(H-t-b);
+  let o=`<rect x="${l}" y="${t}" width="${x(0)-l}" height="${y(c.med)-t}" fill="var(--s2)" opacity=".08"/><rect x="${x(0)}" y="${y(c.med)}" width="${W-r-x(0)}" height="${H-b-y(c.med)}" fill="var(--s1)" opacity=".08"/>`;
+  o+=`<line class="axis" x1="${x(0)}" x2="${x(0)}" y1="${t}" y2="${H-b}"/><line class="axis" x1="${l}" x2="${W-r}" y1="${y(c.med)}" y2="${y(c.med)}"/>`;
+  o+=`<text class="b" x="${l}" y="${t-22}">Destocking</text><text x="${l}" y="${t-8}">Orders falling, leftovers high</text><text class="b" x="${W-r}" y="${t-22}" text-anchor="end">Steady</text><text x="${W-r}" y="${t-8}" text-anchor="end">Orders rising, stock in hand</text><text class="b" x="${W-r-8}" y="${H-b-8}" text-anchor="end">Chasing: orders rising, little stock</text><text class="b" x="${l+8}" y="${H-b-8}">Slowing</text>`;
+  [-30,-15,0,15,30].forEach(g=>{o+=`<text x="${x(g)}" y="${H-b+14}" text-anchor="middle">${g>0?'+':''}${g}%</text>`});
+  o+=`<text x="${(l+W-r)/2}" y="${H-4}" text-anchor="middle">Order trend, last 3 months against the prior 3</text><text x="${l-8}" y="${y(mx)+10}" text-anchor="end">${usd(mx)}</text><text x="${l-8}" y="${y(0)}" text-anchor="end">$0</text><text transform="translate(14 ${(t+H-b)/2}) rotate(-90)" text-anchor="middle">Leftover stock</text>`;
+  c.rows.forEach((d,i)=>{o+=`<g data-open="custg:${i}" tabindex="0" role="button" aria-label="${d.name}"><circle cx="${x(d.trend)}" cy="${y(d.left)}" r="11" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" data-tip="${d.name}: orders ${d.trend>0?'+':''}${d.trend}%, ${usd(d.left)} of leftovers, ${d.dir.toLowerCase()}"/><text x="${x(d.trend)}" y="${y(d.left)+4}" text-anchor="middle" style="fill:#fff;font-weight:600;pointer-events:none">${d.letter}</text></g>`});
+  return svg(W,H,'Customers placed by order trend and leftover stock',o);
+}
+function chArcs(tr){
+  const W=720,H=210,base=160,x=i=>60+i*(W-120)/(PLANTS.length-1),ix=id=>PLANTS.findIndex(p=>p.id===id),mx=Math.max(1,...tr.map(t=>t.value));
+  let o=`<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--s1)"/></marker></defs>`;
+  tr.forEach((t,i)=>{const a=x(ix(t.from)),b2=x(ix(t.to)),hh=Math.min(130,28+Math.abs(a-b2)*.32)+(i%3)*7;
+    o+=`<path d="M${a},${base-8} Q${(a+b2)/2},${base-8-hh*1.7} ${b2},${base-10}" fill="none" stroke="var(--s1)" stroke-opacity=".7" stroke-width="${(1.5+t.value/mx*5).toFixed(1)}" marker-end="url(#ah)" data-open="transfer:${i}" data-tip="${t.name}: ${kg(t.kg)} from ${PN[t.from]} to ${PN[t.to]}, ${usd(t.value)}. Click for detail."/>`});
+  PLANTS.forEach((p,i)=>{const inb=tr.filter(t=>t.to===p.id).length,out=tr.filter(t=>t.from===p.id).length;o+=`<circle cx="${x(i)}" cy="${base}" r="7" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text class="b" x="${x(i)}" y="${base+22}" text-anchor="middle">${p.name}</text><text x="${x(i)}" y="${base+37}" text-anchor="middle">${out} out · ${inb} in</text>`});
+  return svg(W,H,'Yarn transfers between plants',o);
+}
+function chWaterfall(steps){ // [{lab,v,total}]
+  const W=720,H=270,l=10,r=10,t=26,b=46,mx=steps[0].v*1.05||1,bw=(W-l-r)/steps.length,y=v=>t+(mx-v)/mx*(H-t-b);
+  let o='',run=steps[0].v;
+  steps.forEach((s,i)=>{const X=l+i*bw+10,ww=bw-20;let top,bot;
+    if(s.total){top=y(s.v);bot=y(0)}else{top=y(run);bot=y(run-s.v);run-=s.v}
+    o+=`<rect x="${X}" y="${top}" width="${ww}" height="${Math.max(1.5,bot-top)}" rx="3" fill="var(--${s.total?'o5':'s1'})" data-tip="${s.lab}: ${usd(s.v)}"/>`;
+    o+=`<text class="v" x="${X+ww/2}" y="${top-6}" text-anchor="middle">${s.total?'':'−'}${usd(s.v)}</text>`;
+    if(i<steps.length-1)o+=`<line class="grid" x1="${X+ww}" x2="${X+bw}" y1="${s.total?top:bot}" y2="${s.total?top:bot}"/>`;
+    const words=s.lab.split(' '),half=Math.ceil(words.length/2);o+=`<text x="${X+ww/2}" y="${H-b+16}" text-anchor="middle">${words.slice(0,half).join(' ')}</text><text x="${X+ww/2}" y="${H-b+30}" text-anchor="middle">${words.slice(half).join(' ')}</text>`});
+  return svg(W,H,'Leftover book value reduced by each recovery route to the likely write-off',o+`<line class="axis" x1="${l}" x2="${W-r}" y1="${y(0)}" y2="${y(0)}"/>`);
+}
+function chMekko(rows){ // [{name,letter,parts:[cur,clo,end]}]
+  const W=720,H=250,l=40,r=8,t=12,b=36,tot=sum(rows,x=>sum(x.parts,v=>v))||1,cols=['o1','o3','o5'],labs=['Current programmes','Closing','Ended'];
+  let o='',X=l;[0,.5,1].forEach(g=>{const yy=t+(1-g)*(H-t-b);o+=`<line class="grid" x1="${l}" x2="${W-r}" y1="${yy}" y2="${yy}"/><text x="${l-6}" y="${yy+4}" text-anchor="end">${g*100}%</text>`});
+  rows.forEach(c=>{const v=sum(c.parts,x=>x),w=v/tot*(W-l-r);let yy=H-b;
+    c.parts.forEach((p,i)=>{const hh=v?p/v*(H-t-b):0;if(hh>.5)o+=`<rect x="${X+1}" y="${yy-hh+1}" width="${Math.max(1,w-2)}" height="${Math.max(1,hh-2)}" fill="var(--${cols[i]})" data-tip="${c.name}, ${labs[i].toLowerCase()}: ${usd(p)} (${v?pct(p/v):'0%'} of its stock)"/>`;yy-=hh});
+    if(w>16)o+=`<text class="b" x="${X+w/2}" y="${H-b+15}" text-anchor="middle">${c.letter}</text>`;if(w>46)o+=`<text x="${X+w/2}" y="${H-b+29}" text-anchor="middle">${usd(v)}</text>`;X+=w});
+  return svg(W,H,'Finished stock by customer and programme status',o);
+}
+function chGantt(od){
+  const rows=[...od].sort((a,b)=>b.value-a.value).slice(0,12).sort((a,b)=>a.due-b.due),W=720,rh=22,t=26,l=74,r=104,H=t+rows.length*rh+8,mx=Math.max(20,...rows.map(o=>o.due+o.delay))+1,x=d=>l+d/mx*(W-l-r);
+  let o='';for(let d=0;d<=mx;d+=7)o+=`<line class="grid" x1="${x(d)}" x2="${x(d)}" y1="${t-6}" y2="${H-6}"/><text x="${x(d)}" y="${t-10}" text-anchor="middle">${d===0?'Today':'+'+d+' d'}</text>`;
+  rows.forEach((d,i)=>{const yy=t+i*rh,col=STAT[d.risk];
+    o+=`<g data-open="ordg:${ORD.indexOf(d)}" tabindex="0" role="button" aria-label="Order ${d.id}"><text class="v" x="${l-8}" y="${yy+14}" text-anchor="end">${d.id}</text><line x1="${x(0)}" x2="${x(d.due)}" y1="${yy+10}" y2="${yy+10}" stroke="var(--line)" stroke-width="2"/><rect x="${x(d.due)}" y="${yy+4}" width="${Math.max(3,x(d.due+d.delay)-x(d.due))}" height="12" rx="3" fill="var(--${col})" data-tip="${d.id}, ${d.cust}: due in ${d.due} days, projected ${d.delay} days late. ${d.constraint}. ${d.risk} risk."/><line x1="${x(d.due)}" x2="${x(d.due)}" y1="${yy+1}" y2="${yy+19}" stroke="var(--ink)" stroke-width="2"/><text x="${x(d.due+d.delay)+6}" y="${yy+14}">+${d.delay} d · ${d.risk}</text></g>`});
+  return svg(W,H,'Largest orders at risk by due date and projected delay',o);
 }
 
-// ---------- views ----------
+// ---------- view scaffolding ----------
+const B=t=>`<strong>${t}</strong>`;
+const HEAD={
+ cockpit:()=>{const T=totals(),r=ORD.filter(inP).filter(x=>x.risk!=='Low');return [`Stock stands at ${B(usd(T.total))}, or ${B(Math.round(T.days)+' days')} against a target of 48. ${B(usd(T.act))} of it (${pct(T.act/T.total)}) needs a decision.`,`${B(r.length+' orders')} are at high or medium risk of shipping late, worth ${usd(sum(r,x=>x.value))} in sales.`]},
+ demand:()=>{const h=horizon(),c=custRows().rows;return [`Yarn already bought covers ${B(h.yw.toFixed(1)+' weeks')} of production. Firm orders back ${B(pct(h.firm/(h.firm+h.exp||1)))} of it, so ${B(usd(h.exp))} was bought against forecast.`,`${B(c.filter(x=>x.dir==='Destocking').length)} customers are destocking and ${B(c.filter(x=>x.dir==='Chasing').length)} are chasing stock. ${B(c.filter(x=>x.acc<.8).length)} have called off less than 80% of what they forecast.`]},
+ yarn:()=>{const a=RM.filter(inP),t=TRANSFERS.filter(inP),ex=a.filter(x=>x.status==='Excess');return [`${B(a.filter(x=>x.status==='Short').length+' yarn lines')} are short of cover while ${B(ex.length)} are in excess, with ${B(usd(sum(ex,x=>x.poValue)))} of purchase orders still inbound on the excess lines.`,`${B(t.length+' transfers')} between plants would avoid ${B(usd(sum(t,x=>x.value)))} of new purchases.`]},
+ wip:()=>{const g=GR.filter(inP),ap=APPR.filter(inP),sc=sum(g,x=>x.value*x.sched),fc=sum(g,x=>x.dyeFc);return [`${B(usd(sc))} of undyed elastic is scheduled to dye in the next fortnight, and ${B(usd(fc))} of that has no firm order behind it.`,`${B(ap.filter(x=>x.age>5).length+' shade approvals')} have been with customers for more than 5 days, blocking ${B(usd(sum(ap.filter(x=>x.age>5),x=>x.blocked)))} of orders.`]},
+ finished:()=>{const a=FG.filter(inP),m=mixAll(),tot=sum(a,x=>x.value);return [`Finished stock is ${B(usd(tot))}. ${B(usd(sum(a,x=>x.unc)))} has no order against it, and ${B(usd(sum(a.filter(x=>x.status==='Awaiting call-off'),x=>x.value)))} is made and committed but not yet called off.`,`${B(m.nShort)} shade and width combinations are short against open demand while ${B(m.nLong)} are long.`]},
+ leftovers:()=>{const a=REC.filter(inP),bk=sum(a,x=>x.unc),rv=sum(a,x=>x.recover);return [`${B(usd(bk))} of leftover stock is older than 60 days. ${B(usd(rv))} is recoverable by billing, reuse, re-dye or sale, leaving ${B(usd(bk-rv))} as a likely write-off.`,`Liability is still under discussion on ${B(usd(sum(a.filter(x=>x.liab==='Under discussion'),x=>x.unc)))}.`]},
+ orders:()=>{const a=ORD.filter(inP);return [`${B(a.length+' open orders')} are projected to ship late, ${B(a.filter(x=>x.risk==='High').length)} of them at high risk.`,`The cheapest fixes cost about ${B(usd(sum(a,x=>x.fixCost)))}, against ${B(usd(sum(a,x=>x.air)))} if every order were air freighted.`]},
+ actions:()=>{const r=recs(),f=k=>PROBLEMS.filter(p=>p.fit===k).length;return [`${B(r.length+' recommendations')} are open across the seven views, releasing ${B(usd(sum(r.filter(x=>CASH.includes(x.id)),x=>x.value||0)))} of cash from yarn and leftover actions.`,`Of the 36 inventory problems, ${B(f('Yes'))} are answered fully, ${B(f('Partly'))} partly and ${B(f('No'))} are out of scope.`]}
+};
+function page(id,q,subline,body){
+  const ps=PROBLEMS.filter(p=>p.view===id),rr=recs().filter(r=>r.view===id);REG.rail={rows:rr,kind:'act'};
+  return `<div class="lead"><div><h2>${q}</h2><p>${subline}</p></div>${id!=='actions'?'<button class="btn primary" data-tab="actions">Open the action centre</button>':''}</div>`+
+   `<section class="card sum-headline">${HEAD[id]().map(p=>`<p>${p}</p>`).join('')}</section>`+
+   (filtered()&&['cockpit','demand','yarn'].includes(id)?'<p class="note">Customer and family filters apply to undyed elastic, finished goods, leftovers and orders. Yarn is shared across customers, so yarn figures are shown in full.</p>':'')+
+   (ps.length?`<details class="prob"><summary>Answers ${ps.length} of the 36 inventory problems</summary><ul>${ps.map(p=>`<li>${p.text} ${pill(p.fit)}</li>`).join('')}</ul></details>`:'')+body+
+   (rr.length?`<div class="card rail-actions"><div class="h"><h3>Recommended actions from this view</h3><p class="note">Generated by rules on the data above. Click one for its trigger and basis.</p></div><div class="act">${rr.map((x,i)=>`<button data-row="rail:${i}"><span class="t">${x.title}</span><span class="m">${x.type} · ${x.owner} · ${x.horizon}</span><span class="a">${x.value!=null?usd(x.value):x.metric}</span></button>`).join('')}</div></div>`:'');
+}
 const V={};
 V.cockpit=()=>{
-  const st=STAGES.map(([id,name,tab])=>({id,name,tab,...stage(id,S.plant)}));
-  const total=sum(st,x=>x.v),act=sum(st,x=>x.act);
-  const ps=PLANTS.filter(p=>S.plant==='ALL'||p.id===S.plant);
-  const days=total/sum(ps,p=>COGS[p.id]);
-  const od=ORD.filter(inP),risk=od.filter(x=>x.risk!=='Low');
-  const otif=sum(ps,p=>OTIF[p.id]*p.w)/sum(ps,p=>p.w);
-  const rr=recs(),cash=sum(rr.filter(x=>x.type==='Operational'&&['yarn','recovery'].includes(x.tab)),x=>x.value||0);
-  const top=[...rr].filter(x=>x.type==='Operational'&&x.value).sort((a,b)=>b.value-a.value).slice(0,5);
-  const mx=Math.max(...st.map(x=>x.v));
+  const T=totals(),ps=selP(),od=ORD.filter(inP),risk=od.filter(x=>x.risk!=='Low'),otif=sum(ps,p=>OTIF[p.id]*p.w)/sum(ps,p=>p.w);
+  const rr=recs(),cash=sum(rr.filter(x=>CASH.includes(x.id)),x=>x.value||0);
+  const top=[...rr].filter(x=>x.type==='Operational'&&x.value).sort((a,b)=>b.value-a.value).slice(0,5);REG.top={rows:top,kind:'act'};
   const heat=`<div class="tw"><table class="heat"><thead><tr><th>Stage</th>${ps.map(p=>`<th class="n">${p.name}</th>`).join('')}</tr></thead><tbody>${STAGES.map(([id,name,tab])=>`<tr><td>${name}</td>${ps.map(p=>{const c=stage(id,p.id),sh=c.v?c.act/c.v:0;return `<td class="c n" tabindex="0" data-goto="${tab}:${p.id}" data-tip="${name}, ${p.name}: ${usd(c.v)} held, ${usd(c.act)} needs action. Click to open." style="background:color-mix(in srgb,var(--s2) ${Math.round(Math.min(sh,.6)/.6*55)}%,var(--surface))">${usd(c.v)}<span>${pct(sh)} needs action</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return lead('Group cockpit',`Where stock sits across ${plantLabel()}, how much of it needs a decision, and which actions release the most value.`)+
-  `<div class="tiles">${tile('Total inventory',usd(total),'Across four stages')+tile('Inventory days',Math.round(days),'Against cost of goods')+tile('Stock needing action',usd(act),pct(act/total)+' of inventory')+tile('Orders at risk',risk.length,'High and medium · '+usd(sum(risk,x=>x.value)))+tile('On time, in full',pct(otif),'Last 90 days')+tile('Cash release identified',usd(cash),'Yarn and leftover actions')}</div>
-  <div class="grid2"><div class="card"><div class="h"><h3>Inventory by stage</h3>${legend([['s1','Healthy'],['s2','Needs action']])}</div>${bars(st.map(x=>({lab:x.name,segs:[{v:x.v-x.act,tip:`${x.name}: ${usd(x.v-x.act)} healthy`},{v:x.act,tip:`${x.name}: ${usd(x.act)} needs action`}],val:usd(x.v)})),mx,['s1','s2'])}<p class="note">Needs action = yarn above 1.5 times target cover, covered yarn and undyed elastic that is old and not allocated, and finished rolls with no open order against them.</p></div>
-  <div class="card"><div class="h"><h3>Priority actions</h3></div><div class="act">${top.map(x=>`<button data-tab="${x.tab}"><span class="t">${x.title}</span><span class="m">${x.owner} · ${x.horizon}</span><span class="a">${usd(x.value)}</span></button>`).join('')}</div></div></div>
-  <div class="card"><div class="h"><h3>Where to look: stage by plant</h3><p class="note">Darker cells hold a larger share of stock that needs action. Click a cell to open it.</p></div>${heat}</div>`;
+  return page('cockpit','Where is our stock, and what needs a decision today?',`One page for ${plantLabel()}: stock at each stage, the share that needs action, and the trend in stock days.`,
+  `<div class="tiles">${tile('Total inventory',usd(T.total),'Across four stages')+tile('Stock days',Math.round(T.days),'Target 48 days')+tile('Stock needing action',usd(T.act),pct(T.act/T.total)+' of inventory')+tile('Orders at risk',risk.length,'High and medium · '+usd(sum(risk,x=>x.value)))+tile('On time, in full',pct(otif),'Last 90 days')+tile('Cash release identified',usd(cash),'Yarn and leftover actions')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Stock flow, yarn to finished rolls</h3>${legend([['s1','Healthy'],['s2','Needs action']])}</div>${chFlow(T.st)}<p class="note">Block height is stock value. Click a block to open its view. Needs action = yarn above 1.5 times target cover, old unallocated work in progress, and finished rolls with no order against them.</p></div>
+  <div class="card"><div class="h"><h3>Stock days, 2026</h3></div>${chLine(TF.map(f=>T.days*f),48,MONTHS)}<p class="note">Stock value divided by daily cost of goods.</p></div></div>
+  <div class="card"><div class="h"><h3>Where to look: stage by plant</h3><p class="note">Darker cells hold a larger share needing action. Click a cell to open it.</p></div>${heat}</div>
+  <div class="card"><div class="h"><h3>Largest actions across all views</h3></div><div class="act">${top.map((x,i)=>`<button data-row="top:${i}"><span class="t">${x.title}</span><span class="m">${TN[x.view]} · ${x.owner} · ${x.horizon}</span><span class="a">${usd(x.value)}</span></button>`).join('')}</div></div>`);
+};
+V.demand=()=>{
+  const h=horizon(),c=custRows(),wk=h.weeks.slice(0,Math.ceil(h.yw)),tot=h.firm+h.exp;REG.custg={rows:c.rows,kind:'cust'};
+  const mx=1.15;
+  return page('demand','How much of what we are buying is backed by firm orders?','Brands commit about three months ahead, while yarn is bought further out. This view shows the gap, and which customers cause it.',
+  `<div class="tiles">${tile('Yarn bought covers',h.yw.toFixed(1)+' weeks','On hand plus on order')+tile('Backed by firm orders',tot?pct(h.firm/tot):'0%',usd(h.firm)+' of yarn demand')+tile('Bought against forecast',usd(h.exp),'Exposure if forecasts are cut')+tile('Customers under 80% forecast accuracy',c.rows.filter(x=>x.acc<.8).length,'Called off against forecast')+tile('Destocking / chasing',c.rows.filter(x=>x.dir==='Destocking').length+' / '+c.rows.filter(x=>x.dir==='Chasing').length,'Customers by direction')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Yarn demand by week: firm orders against forecast</h3>${legend([['s1','Backed by firm orders'],['s2','Forecast only']])}</div>${chHorizon(h)}<p class="note">The shaded span is demand that yarn on hand and on order already covers. Orange inside the span is yarn bought against forecast.</p></div>
+  <div class="card"><div class="h"><h3>Which customers are destocking, and which are chasing?</h3></div>${chQuad(c)}<p class="note">Letters match the customer names in the table. Click a customer for detail.</p></div></div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Forecast accuracy by customer</h3>${legend([['s1','Called off as % of forecast'],['ink','100%']])}</div>${bars([...c.rows].sort((a,b)=>a.acc-b.acc).map(x=>({lab:x.letter+' · '+x.name,segs:[{v:x.acc,tip:`${x.name}: called off ${pct(x.acc)} of forecast over four quarters`}],val:pct(x.acc),tick:null,tick2:null})),mx,['s1']).replace(/<div class="track">/g,`<div class="track"><div class="tick" data-tip="100% of forecast" style="left:${100/mx}%"></div>`)}</div>
+  <div class="card"><div class="h"><h3>Customers</h3></div>${table('cust',[{label:'',v:r=>r.letter},{label:'Customer',v:r=>r.name},{label:'Order trend',num:1,v:r=>r.trend,f:r=>(r.trend>0?'+':'')+r.trend+'%'},{label:'Accuracy',num:1,v:r=>r.acc,f:r=>pct(r.acc)},{label:'Reorder lead',num:1,v:r=>r.reorder,f:r=>r.reorder+' d'},{label:'Leftovers',num:1,v:r=>r.left,f:r=>usd(r.left)},{label:'Direction',v:r=>r.dir,f:r=>pill(r.dir)}],c.rows,'cust')}</div></div>`);
 };
 V.yarn=()=>{
-  const a=RM.filter(inP),tr=TRANSFERS.filter(inP),sh=a.filter(x=>x.status==='Short'),ex=a.filter(x=>x.status==='Excess');
-  const fam=YARNS.map(y=>{const b=a.filter(x=>x.yarn===y.id),d=sum(b,x=>x.daily);return{lab:y.name,c:d?sum(b,x=>x.onhand)/d:0,t:y.target}});
-  const mx=Math.max(...fam.map(x=>Math.max(x.c,x.t)))*1.05;
-  return lead('Yarn and materials','Buy, defer or transfer. Cover is days of stock at current consumption, compared with the target for each yarn.')+
-  `<div class="tiles">${tile('Yarn and materials held',usd(sum(a,x=>x.value)),a.length+' plant and yarn lines')+tile('Short of cover',sh.length,usd(sum(sh,x=>x.gapValue))+' gap to target')+tile('In excess',ex.length,usd(sum(ex,x=>x.excessValue))+' above target')+tile('Transfer opportunities',tr.length,usd(sum(tr,x=>x.value))+' of purchases avoided')+tile('Inbound on excess lines',usd(sum(ex,x=>x.poValue)),'Purchase orders to defer')}</div>
-  <div class="grid2"><div class="card"><div class="h"><h3>Days of cover by yarn, ${plantLabel()}</h3>${legend([['s1','Cover (days)'],['ink','Target']])}</div>${bars(fam.map(x=>({lab:x.lab,segs:[{v:x.c,tip:`${x.lab}: ${Math.round(x.c)} days of cover, target ${x.t}`}],val:Math.round(x.c)+' days',tick:x.t})),mx,['s1'])}</div>
-  <div class="card"><div class="h"><h3>Cross-plant transfer opportunities</h3></div>${table('tr',[{label:'Yarn',v:r=>r.name},{label:'From',v:r=>PN[r.from]},{label:'To',v:r=>PN[r.to]},{label:'Quantity',num:1,v:r=>r.kg,f:r=>kg(r.kg)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Transit',num:1,v:r=>r.transit,f:r=>r.transit+' days'}],[...tr].sort((x,y)=>y.value-x.value),'transfer')}<p class="note">A transfer appears when one plant is short of a yarn that another plant holds above target.</p></div></div>
-  <div class="card"><div class="h"><h3>Stock by plant and yarn</h3><p class="note">Click a row for the recommended action.</p></div>${table('rm',[{label:'Plant',v:r=>PN[r.plant]},{label:'Yarn',v:r=>r.name},{label:'On hand',num:1,v:r=>r.onhand,f:r=>kg(r.onhand)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Cover',num:1,v:r=>r.cover,f:r=>r.cover+' days'},{label:'Target',num:1,v:r=>r.target,f:r=>r.target+' days'},{label:'Inbound',num:1,v:r=>r.poKg,f:r=>kg(r.poKg)+' in '+r.poIn+' d'},{label:'Status',v:r=>r.status,f:r=>pill(r.status)}],[...a].sort((x,y)=>(x.cover/x.target)-(y.cover/y.target)),'rm')}</div>`;
+  const a=RM.filter(inP),tr=TRANSFERS.filter(inP),sh=a.filter(x=>x.status==='Short'),ex=a.filter(x=>x.status==='Excess'),ps=selP();REG.transfer={rows:tr,kind:'transfer'};REG.rmc={rows:RM,kind:'rm'};
+  const fam=YARNS.map(y=>{const b=a.filter(x=>x.yarn===y.id),d=sum(b,x=>x.daily);return{lab:y.name,c:d?sum(b,x=>x.onhand)/d:0,t:y.target,lt:y.lead}});
+  const mx=Math.max(...fam.map(x=>Math.max(x.c,x.t,x.lt)))*1.05;
+  const heat=`<div class="tw"><table class="heat"><thead><tr><th>Yarn</th>${ps.map(p=>`<th class="n">${p.name}</th>`).join('')}</tr></thead><tbody>${YARNS.map(y=>`<tr><td>${y.name}</td>${ps.map(p=>{const i=RM.findIndex(x=>x.plant===p.id&&x.yarn===y.id),x=RM[i],r=x.cover/x.target;return `<td class="c n" tabindex="0" data-open="rmc:${i}" data-tip="${y.name}, ${p.name}: ${x.cover} days of cover against a ${x.target}-day target. ${x.status}." style="background:${div(r<1?-(1-r)/.75:(r-1)/1.4,'s2','s1')}">${x.cover} d<span>${x.status}</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return page('yarn','Should we buy, defer or transfer?','Days of cover for each yarn against its target and its supplier lead time, across plants.',
+  `<div class="tiles">${tile('Yarn and materials held',usd(sum(a,x=>x.value)),a.length+' plant and yarn lines')+tile('Short of cover',sh.length,usd(sum(sh,x=>x.gapValue))+' gap to target')+tile('In excess',ex.length,usd(sum(ex,x=>x.excessValue))+' above target')+tile('Transfers available',tr.length,usd(sum(tr,x=>x.value))+' of purchases avoided')+tile('Certified recycled stock',usd(sum(a.filter(x=>x.cert),x=>x.value)),'Tracked as its own line')+tile('Past shelf-life rule',a.filter(x=>x.aged).length+' lines','Elastane and rubber thread')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Cover by yarn and plant</h3>${legend([['s1','Short'],['mid','On target'],['s2','Excess']])}</div>${heat}<p class="note">Days of cover in each cell. Click a cell for the recommended action.</p></div>
+  <div class="card"><div class="h"><h3>Transfers that avoid a purchase</h3></div>${tr.length?chArcs(tr):'<p class="note">No transfer is available for this plant.</p>'}<p class="note">Each arrow moves excess yarn to a plant that is short. Thicker arrows carry more value. Click an arrow for detail.</p></div></div>
+  <div class="card"><div class="h"><h3>Days of cover by yarn, ${plantLabel()}</h3>${legend([['s1','Cover (days)'],['ink','Target (solid) and supplier lead time (dashed)']])}</div>${bars(fam.map(x=>({lab:x.lab,segs:[{v:x.c,tip:`${x.lab}: ${Math.round(x.c)} days of cover, target ${x.t}, supplier lead time ${x.lt}`}],val:Math.round(x.c)+' days',tick:x.t,tick2:x.lt})),mx,['s1'])}</div>
+  <div class="card"><div class="h"><h3>Stock by plant and yarn</h3></div>${table('rm',[{label:'Plant',v:r=>PN[r.plant]},{label:'Yarn',v:r=>r.name+(r.cert?' (certified)':'')},{label:'On hand',num:1,v:r=>r.onhand,f:r=>kg(r.onhand)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Cover',num:1,v:r=>r.cover,f:r=>r.cover+' days'},{label:'Target',num:1,v:r=>r.target,f:r=>r.target+' days'},{label:'Lead time',num:1,v:r=>r.lead,f:r=>r.lead+' days'},{label:'Oldest lot',num:1,v:r=>r.age,f:r=>r.age+' days'+(r.aged?' ▲':'')},{label:'Inbound',num:1,v:r=>r.poKg,f:r=>kg(r.poKg)+' in '+r.poIn+' d'},{label:'Status',v:r=>r.status,f:r=>pill(r.status)}],[...a].sort((x,y)=>(x.cover/x.target)-(y.cover/y.target)),'rm')}</div>`);
 };
 V.wip=()=>{
-  const y=YN.filter(inP),g=GR.filter(inP),d=DYE.filter(inP);
-  const fam=FAMS.map(f=>{const b=g.filter(x=>x.fam===f.id),v=sum(b,x=>x.value),ac=sum(b,x=>x.act);return{lab:f.name,v,ac}});
-  const mx=Math.max(...fam.map(x=>x.v));
-  return lead('Work in progress','What to hold undyed and dye late. Undyed elastic can still become any shade, so it is the cheapest place to wait for a firm order.')+
-  `<div class="tiles">${tile('Covered and dyed yarn',usd(sum(y,x=>x.value)),usd(sum(y,x=>x.act))+' old and unallocated')+tile('Undyed elastic',usd(sum(g,x=>x.value)),mt(sum(g,x=>x.m)))+tile('Undyed, old and unallocated',usd(sum(g,x=>x.act)),'Over 45 days')+tile('Lots waiting to dye',sum(d,x=>x.lots),'Average wait '+(sum(d,x=>x.wait*x.lots)/sum(d,x=>x.lots)).toFixed(1)+' days')+tile('Shade approvals pending',sum(d,x=>x.lab),sum(d,x=>x.labLate)+' older than 5 days')}</div>
-  <div class="grid2"><div class="card"><div class="h"><h3>Undyed elastic by product family</h3>${legend([['s1','Allocated or recent'],['s2','Old and unallocated']])}</div>${bars(fam.map(x=>({lab:x.lab,segs:[{v:x.v-x.ac,tip:`${x.lab}: ${usd(x.v-x.ac)} allocated or recent`},{v:x.ac,tip:`${x.lab}: ${usd(x.ac)} old and unallocated`}],val:usd(x.v)})),mx,['s1','s2'])}</div>
+  const y=YN.filter(inP),g=GR.filter(inP),d=DYE.filter(inP),ap=APPR.filter(inP);
+  const fam=FAMS.map(f=>{const b=g.filter(x=>x.fam===f.id),s=sum(b,x=>x.value*x.sched),fc=sum(b,x=>x.dyeFc);return{lab:f.name,firm:s-fc,fc}});
+  const mx=Math.max(1,...fam.map(x=>x.firm+x.fc));
+  const ab=[['0–2 days',0,2],['3–5 days',3,5],['6–10 days',6,10],['Over 10 days',11,99]].map(([lab,a,b])=>({lab,n:ap.filter(x=>x.age>=a&&x.age<=b).length,v:sum(ap.filter(x=>x.age>=a&&x.age<=b),x=>x.blocked),late:a>5}));
+  const mxa=Math.max(1,...ab.map(x=>x.n)),mxl=Math.max(1,...d.map(x=>x.lots+ap.filter(a=>a.plant===x.plant).length));
+  const sched=sum(g,x=>x.value*x.sched),fc=sum(g,x=>x.dyeFc);
+  return page('wip','What should stay undyed, and what is stuck?','Undyed elastic can still become any shade. Once dyed, it belongs to one customer and one season.',
+  `<div class="tiles">${tile('Undyed elastic',usd(sum(g,x=>x.value)),mt(sum(g,x=>x.m)))+tile('Scheduled to dye, next fortnight',usd(sched),sched?pct(fc/sched)+' against forecast':'')+tile('Dyeing against forecast',usd(fc),'Not allocated to a firm order')+tile('Lots waiting to dye',sum(d,x=>x.lots),'Average wait '+(sum(d,x=>x.wait*x.lots)/sum(d,x=>x.lots)).toFixed(1)+' days')+tile('Shade approvals pending',ap.length,ap.filter(x=>x.age>5).length+' older than 5 days')+tile('Covered and dyed yarn',usd(sum(y,x=>x.value)),usd(sum(y,x=>x.act))+' old and unallocated')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Scheduled to dye: firm order or forecast?</h3>${legend([['s1','Against a firm order'],['s2','Against forecast']])}</div>${bars(fam.map(x=>({lab:x.lab,segs:[{v:x.firm,tip:`${x.lab}: ${usd(x.firm)} scheduled against firm orders`},{v:x.fc,tip:`${x.lab}: ${usd(x.fc)} scheduled against forecast`}],val:usd(x.firm+x.fc)})),mx,['s1','s2'])}<p class="note">The orange part is the candidate to hold undyed until call-off.</p></div>
+  <div class="card"><div class="h"><h3>Shade approvals by age</h3>${legend([['s1','Within 5 days'],['s2','Over 5 days']])}</div>${bars(ab.map(x=>({lab:x.lab,segs:x.late?[{v:0,tip:''},{v:x.n,tip:`${x.lab}: ${x.n} approvals blocking ${usd(x.v)} of orders`}]:[{v:x.n,tip:`${x.lab}: ${x.n} approvals blocking ${usd(x.v)} of orders`}],val:x.n+' · '+usd(x.v)})),mxa,['s1','s2'])}<p class="note">Count of lab-dip approvals with customers, and the order value each group blocks.</p></div></div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Dye-house pipeline by plant</h3>${legend([['s1','Lots waiting to dye'],['s2','Lots blocked by shade approval']])}</div>${bars(d.map(x=>{const b=ap.filter(a=>a.plant===x.plant).length;return{lab:PN[x.plant],segs:[{v:x.lots,tip:`${PN[x.plant]}: ${x.lots} lots waiting, average ${x.wait} days`},{v:b,tip:`${PN[x.plant]}: ${b} lots blocked by shade approval`}],val:pct(x.util)+' used'}}),mxl,['s1','s2'])}</div>
   <div class="card"><div class="h"><h3>Dye house by plant</h3></div>${table('dye',[{label:'Plant',v:r=>PN[r.plant]},{label:'Lots waiting',num:1,v:r=>r.lots},{label:'Average wait',num:1,v:r=>r.wait,f:r=>r.wait+' days'},{label:'Utilisation',num:1,v:r=>r.util,f:r=>pct(r.util)},{label:'Approvals pending',num:1,v:r=>r.lab},{label:'Over 5 days',num:1,v:r=>r.labLate},{label:'Re-dye rate',num:1,v:r=>r.redye,f:r=>r.redye+'%'}],d,'dye')}</div></div>
-  <div class="card"><div class="h"><h3>Undyed elastic by plant and family</h3></div>${table('gr',[{label:'Plant',v:r=>PN[r.plant]},{label:'Family',v:r=>r.name},{label:'Construction',v:r=>r.con},{label:'Length',num:1,v:r=>r.m,f:r=>mt(r.m)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' days'},{label:'Allocated',num:1,v:r=>r.alloc,f:r=>pct(r.alloc)},{label:'Dye wait',num:1,v:r=>r.wait,f:r=>r.wait+' days'}],[...g].sort((x,z)=>z.act-x.act),'gr')}</div>
-  <div class="card"><div class="h"><h3>Covered and dyed yarn</h3></div>${table('yn',[{label:'Plant',v:r=>PN[r.plant]},{label:'Yarn',v:r=>r.name},{label:'On hand',num:1,v:r=>r.kg,f:r=>kg(r.kg)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' days'},{label:'Allocated',num:1,v:r=>r.alloc,f:r=>pct(r.alloc)}],[...y].sort((x,z)=>z.act-x.act),'yn')}</div>`;
+  <div class="card"><div class="h"><h3>Undyed elastic by plant and family</h3></div>${table('gr',[{label:'Plant',v:r=>PN[r.plant]},{label:'Family',v:r=>r.name},{label:'Construction',v:r=>r.con},{label:'Length',num:1,v:r=>r.m,f:r=>mt(r.m)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' days'},{label:'Allocated',num:1,v:r=>r.alloc,f:r=>pct(r.alloc)},{label:'Dyeing against forecast',num:1,v:r=>r.dyeFc,f:r=>usd(r.dyeFc)}],[...g].sort((x,z)=>z.dyeFc-x.dyeFc),'gr')}</div>
+  <div class="card"><div class="h"><h3>Shade approvals pending</h3></div>${table('appr',[{label:'Plant',v:r=>PN[r.plant]},{label:'Customer',v:r=>r.cust},{label:'Family',v:r=>r.famName},{label:'Shade',v:r=>r.shade},{label:'With customer',num:1,v:r=>r.age,f:r=>r.age+' days'},{label:'Orders blocked',num:1,v:r=>r.blocked,f:r=>usd(r.blocked)}],[...ap].sort((x,z)=>z.age-x.age),'appr')}</div>`);
 };
 V.finished=()=>{
   const all=FG.filter(inP),f=S.fg;
   const a=all.filter(x=>(f.cust==='ALL'||x.cust===f.cust)&&(f.fam==='ALL'||x.fam===f.fam)&&(f.season==='ALL'||x.season===f.season)&&(f.status==='ALL'||x.status===f.status));
+  const mf=S.fam!=='ALL'?S.fam:S.mix.fam,cells=mixCells(mf),flat=cells.flat(),fm=FI[mf],sc=Math.max(1,...flat.map(c=>Math.abs(c.net)));REG.mix={rows:flat,kind:'mix'};
+  const grid=`<div class="tw"><table class="heat"><thead><tr><th>Shade</th>${fm.w.map(w=>`<th class="n">${w} mm</th>`).join('')}</tr></thead><tbody>${cells.map((row,ri)=>`<tr><td>${row[0].shade}</td>${row.map((c,ci)=>`<td class="c n" tabindex="0" data-open="mix:${ri*fm.w.length+ci}" data-tip="${fm.name}, ${c.shade}, ${c.width} mm: ${mt(c.long)} uncommitted stock, ${mt(c.short)} unmet demand." style="background:${div(Math.sign(c.net)*Math.sqrt(Math.abs(c.net)/sc),'s2','s1')}">${c.net===0?'–':(c.net>0?'+':'−')+mt(Math.abs(c.net))}<span>${c.net>0?'Long':c.net<0?'Short':'Balanced'}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const mk=CUSTD.filter(c=>S.seg==='ALL'||SEG[c.name]===S.seg).map(c=>{const z=a.filter(x=>x.cust===c.name);return{name:c.name,letter:c.letter,parts:['Current','Closing','Ended'].map(s=>sum(z.filter(x=>PSTAT[x.season]===s),x=>x.value))}}).filter(c=>sum(c.parts,v=>v)>0).sort((x,y)=>sum(y.parts,v=>v)-sum(x.parts,v=>v));
   const b=BUCKETS.map((lab,i)=>{const z=a.filter(x=>bucket(x.age)===i);return{lab,c:sum(z,x=>x.committed),u:sum(z,x=>x.unc)}});
-  const mx=Math.max(1,...b.map(x=>x.c+x.u));
-  const cu=CUST.map(c=>{const z=a.filter(x=>x.cust===c);return{cust:c,v:sum(z,x=>x.value),u:sum(z,x=>x.unc),aged:sum(z.filter(x=>x.age>180),x=>x.value),n:z.length}}).filter(x=>x.n);
-  const tot=sum(a,x=>x.value);
-  return lead('Finished goods','Chase call-offs and settle who pays for what is left. Every roll is tied to a customer, a programme and a shade.')+
-  `<div class="filters"><label class="f">Customer ${sel('fg.cust',f.cust,[['ALL','All customers'],...CUST.map(c=>[c,c])])}</label><label class="f">Family ${sel('fg.fam',f.fam,[['ALL','All families'],...FAMS.map(x=>[x.id,x.name])])}</label><label class="f">Programme ${sel('fg.season',f.season,[['ALL','All programmes'],...SEASONS.map(s=>[s,SEASON_LABEL[s]])])}</label><label class="f">Status ${sel('fg.status',f.status,[['ALL','All statuses'],...['Ready to ship','Awaiting call-off','Part-committed','No open order'].map(s=>[s,s])])}</label></div>
-  <div class="tiles">${tile('Finished stock',usd(tot),a.length+' lots · '+mt(sum(a,x=>x.m)))+tile('Committed to orders',usd(sum(a,x=>x.committed)),tot?pct(sum(a,x=>x.committed)/tot)+' of value':'')+tile('No order against it',usd(sum(a,x=>x.unc)),'Overruns and leftovers')+tile('Older than 180 days',usd(sum(a.filter(x=>x.age>180),x=>x.value)),a.filter(x=>x.age>180).length+' lots')+tile('Awaiting call-off',usd(sum(a.filter(x=>x.status==='Awaiting call-off'),x=>x.value)),'Made, committed, not shipped')}</div>
-  <div class="grid2"><div class="card"><div class="h"><h3>Finished stock by age</h3>${legend([['s1','Committed to an order'],['s2','No order against it']])}</div>${bars(b.map(x=>({lab:x.lab,segs:[{v:x.c,tip:`${x.lab}: ${usd(x.c)} committed`},{v:x.u,tip:`${x.lab}: ${usd(x.u)} with no order`}],val:usd(x.c+x.u)})),mx,['s1','s2'])}</div>
-  <div class="card"><div class="h"><h3>By customer</h3></div>${table('cu',[{label:'Customer',v:r=>r.cust},{label:'Lots',num:1,v:r=>r.n},{label:'Stock',num:1,v:r=>r.v,f:r=>usd(r.v)},{label:'No order',num:1,v:r=>r.u,f:r=>usd(r.u)},{label:'Over 180 days',num:1,v:r=>r.aged,f:r=>usd(r.aged)}],cu.sort((x,y)=>y.v-x.v))}</div></div>
-  <div class="card"><div class="h"><h3>Lots</h3><p class="note">Click a lot for its position and next step.</p></div>${table('fg',[{label:'Article',v:r=>r.code},{label:'Family',v:r=>r.famName},{label:'Shade',v:r=>r.shade},{label:'Customer',v:r=>r.cust},{label:'Programme',v:r=>r.season},{label:'Plant',v:r=>PN[r.plant]},{label:'Length',num:1,v:r=>r.m,f:r=>mt(r.m)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' d'},{label:'Committed',num:1,v:r=>r.share,f:r=>pct(r.share)},{label:'Status',v:r=>r.status,f:r=>pill(r.status)}],[...a].sort((x,y)=>y.unc-x.unc||y.value-x.value),'fg')}</div>`;
-};
-V.orders=()=>{
-  const all=ORD.filter(inP),a=all.filter(x=>S.ord.risk==='ALL'||x.risk===S.ord.risk);
-  const ps=PLANTS.filter(p=>S.plant==='ALL'||p.id===S.plant);
-  const cons=['Yarn shortage','Dye-house queue','Shade approval pending','Loom capacity'].map(c=>({lab:c,v:sum(a.filter(x=>x.constraint===c),x=>x.value),n:a.filter(x=>x.constraint===c).length}));
-  const mx=Math.max(1,...cons.map(x=>x.v));
-  return lead('Order risk','Expedite or re-plan. Each open order is checked against yarn cover, the dye-house queue and shade approvals to see whether it will ship on time.')+
-  `<div class="filters"><label class="f">Risk ${sel('ord.risk',S.ord.risk,[['ALL','All levels'],['High','High'],['Medium','Medium'],['Low','Low']])}</label></div>
-  <div class="tiles">${tile('Orders flagged',a.length,usd(sum(a,x=>x.value))+' sales value')+tile('High risk',a.filter(x=>x.risk==='High').length,usd(sum(a.filter(x=>x.risk==='High'),x=>x.value)))+tile('Average projected delay',a.length?(sum(a,x=>x.delay)/a.length).toFixed(1)+' days':'0 days','If nothing changes')+tile('Air freight if expedited',usd(sum(a,x=>x.air)),'Estimated cost to recover dates')}</div>
-  <div class="grid2"><div class="card"><div class="h"><h3>Sales value at risk by cause</h3></div>${bars(cons.map(x=>({lab:x.lab,segs:[{v:x.v,tip:`${x.lab}: ${x.n} orders, ${usd(x.v)}`}],val:usd(x.v)})),mx,['s1'])}</div>
-  <div class="card"><div class="h"><h3>On time, in full by plant</h3><p class="note">Last 90 days</p></div>${bars(ps.map(p=>({lab:p.name,segs:[{v:OTIF[p.id]*100,tip:`${p.name}: ${pct(OTIF[p.id])} on time, in full`}],val:pct(OTIF[p.id])})),100,['s1'])}</div></div>
-  <div class="card"><div class="h"><h3>Orders</h3><p class="note">Click an order for the cause and the recommended action.</p></div>${table('ord',[{label:'Order',v:r=>r.id},{label:'Customer',v:r=>r.cust},{label:'Article',v:r=>r.code},{label:'Plant',v:r=>PN[r.plant]},{label:'Sales value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Due in',num:1,v:r=>r.due,f:r=>r.due+' days'},{label:'Projected delay',num:1,v:r=>r.delay,f:r=>r.delay+' days'},{label:'Cause',v:r=>r.constraint},{label:'Risk',v:r=>({High:0,Medium:1,Low:2})[r.risk],f:r=>pill(r.risk)}],[...a].sort((x,y)=>({High:0,Medium:1,Low:2})[x.risk]-({High:0,Medium:1,Low:2})[y.risk]||y.value-x.value),'ord')}</div>`;
+  const mxb=Math.max(1,...b.map(x=>x.c+x.u)),tot=sum(a,x=>x.value),m=mixAll();
+  return page('finished','What is sold, what is waiting, and where is the mix wrong?','Every finished roll is tied to a customer, a programme, a shade and a width. Totals can look right while individual shades are long or short.',
+  `<div class="filters"><label class="f">Customer ${sel('fg.cust',f.cust,[['ALL','All customers'],...CUST.map(c=>[c,c])])}</label><label class="f">Programme ${sel('fg.season',f.season,[['ALL','All programmes'],...SEASONS.map(s=>[s,SEASON_LABEL[s]])])}</label><label class="f">Status ${sel('fg.status',f.status,[['ALL','All statuses'],...['Ready to ship','Awaiting call-off','Part-committed','No open order'].map(s=>[s,s])])}</label></div>
+  <div class="tiles">${tile('Finished stock',usd(tot),a.length+' lots · '+mt(sum(a,x=>x.m)))+tile('Committed to orders',usd(sum(a,x=>x.committed)),tot?pct(sum(a,x=>x.committed)/tot)+' of value':'')+tile('No order against it',usd(sum(a,x=>x.unc)),'Overruns and leftovers')+tile('Awaiting call-off',usd(sum(a.filter(x=>x.status==='Awaiting call-off'),x=>x.value)),'Made, committed, not shipped')+tile('Short and long at once',m.nShort+' / '+m.nLong,'Shade and width combinations, all families')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Long and short by shade and width</h3>${S.fam==='ALL'?`<label class="f">Family ${sel('mix.fam',S.mix.fam,FAMS.map(x=>[x.id,x.name]))}</label>`:`<span class="note">${fm.name}</span>`}</div>${legend([['s1','Short against open demand'],['mid','Balanced'],['s2','Long, no order']])}${grid}<p class="note">Uncommitted stock minus unmet demand, in metres, for current shades. Click a cell for the fix.</p></div>
+  <div class="card"><div class="h"><h3>Finished stock by customer and programme status</h3>${legend([['o1','Current'],['o3','Closing'],['o5','Ended']])}</div>${mk.length?chMekko(mk):'<p class="note">Nothing matches the current filters.</p>'}<p class="note">Column width is the customer's share of stock. Letters match the customer names.</p></div></div>
+  <div class="card"><div class="h"><h3>Finished stock by age</h3>${legend([['s1','Committed to an order'],['s2','No order against it']])}</div>${bars(b.map(x=>({lab:x.lab,segs:[{v:x.c,tip:`${x.lab}: ${usd(x.c)} committed`},{v:x.u,tip:`${x.lab}: ${usd(x.u)} with no order`}],val:usd(x.c+x.u)})),mxb,['s1','s2'])}</div>
+  <div class="card"><div class="h"><h3>Lots</h3><p class="note">Click a lot for its position and next step.</p></div>${table('fg',[{label:'Article',v:r=>r.code},{label:'Shade',v:r=>r.shade},{label:'Customer',v:r=>r.cust},{label:'Programme',v:r=>r.season},{label:'Plant',v:r=>PN[r.plant]},{label:'Length',num:1,v:r=>r.m,f:r=>mt(r.m)},{label:'Value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' d'},{label:'Committed',num:1,v:r=>r.share,f:r=>pct(r.share)},{label:'Over order',num:1,v:r=>r.over,f:r=>r.over+'%'},{label:'Flags',v:r=>(r.superseded?1:0)+(r.moved?2:0),f:r=>[r.superseded?'Superseded spec':'',r.moved?'Ship-to changed':''].filter(Boolean).join(', ')||'–'},{label:'Status',v:r=>r.status,f:r=>pill(r.status)}],[...a].sort((x,y)=>y.unc-x.unc||y.value-x.value),'fg')}</div>`);
 };
 const ROUTES=['Bill customer liability','Reuse on continuity order','Re-dye to black','Offer or secondary sale','Recycle or write off'];
-V.recovery=()=>{
+V.leftovers=()=>{
   const all=REC.filter(inP),a=all.filter(x=>S.rec.route==='ALL'||x.route===S.rec.route);
-  const r=ROUTES.map(k=>{const z=a.filter(x=>x.route===k);return{lab:k,b:sum(z,x=>x.unc),rv:sum(z,x=>x.recover),n:z.length}});
-  const mx=Math.max(1,...r.map(x=>x.b));
   const book=sum(a,x=>x.unc),rv=sum(a,x=>x.recover);
-  return lead('Leftover recovery','Reuse, re-dye, sell or write off. Every leftover roll older than 60 days is matched to the best route by shade, age and who is liable.')+
+  const steps=[{lab:'Leftover book value',v:book,total:1},...ROUTES.map(k=>({lab:k,v:sum(a.filter(x=>x.route===k),x=>x.recover)})),{lab:'Likely write-off',v:book-rv,total:1}];
+  const lb=CUST.filter(c=>S.seg==='ALL'||SEG[c]===S.seg).map(c=>{const z=a.filter(x=>x.cust===c);return{lab:c,p:['Customer-liable','Stretchline','Under discussion'].map(l=>sum(z.filter(x=>x.liab===l),x=>x.unc))}}).filter(x=>sum(x.p,v=>v)>0).sort((x,y)=>sum(y.p,v=>v)-sum(x.p,v=>v));
+  const mxl=Math.max(1,...lb.map(x=>sum(x.p,v=>v)));
+  const prov=FG.filter(x=>inP(x)&&x.unc>0&&x.age>120&&x.age<=180);
+  return page('leftovers','What can we recover, and who pays for the rest?','Every leftover roll older than 60 days is routed by shade, age and liability, so nothing reaches provision age without a decision.',
   `<div class="filters"><label class="f">Route ${sel('rec.route',S.rec.route,[['ALL','All routes'],...ROUTES.map(x=>[x,x])])}</label></div>
-  <div class="tiles">${tile('Leftover stock',usd(book),a.length+' lots at book value')+tile('Recoverable',usd(rv),book?pct(rv/book)+' of book value':'')+tile('Likely write-off',usd(book-rv),'Provision exposure')+tile('Liability under discussion',usd(sum(a.filter(x=>x.liab==='Under discussion'),x=>x.unc)),'Not yet agreed with customer')}</div>
-  <div class="card"><div class="h"><h3>Book value and recoverable value by route</h3>${legend([['s1','Recoverable'],['s2','Not recoverable']])}</div>${bars(r.map(x=>({lab:x.lab,segs:[{v:x.rv,tip:`${x.lab}: ${usd(x.rv)} recoverable across ${x.n} lots`},{v:x.b-x.rv,tip:`${x.lab}: ${usd(x.b-x.rv)} not recoverable`}],val:usd(x.b)})),mx,['s1','s2'])}</div>
-  <div class="card"><div class="h"><h3>Leftover lots</h3><p class="note">Click a lot to see why it was routed this way.</p></div>${table('rec',[{label:'Article',v:r=>r.code},{label:'Shade',v:r=>r.shade},{label:'Customer',v:r=>r.cust},{label:'Programme',v:r=>r.season},{label:'Plant',v:r=>PN[r.plant]},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' d'},{label:'Book value',num:1,v:r=>r.unc,f:r=>usd(r.unc)},{label:'Liability',v:r=>r.liab},{label:'Route',v:r=>r.route},{label:'Recoverable',num:1,v:r=>r.recover,f:r=>usd(r.recover)}],[...a].sort((x,y)=>y.recover-x.recover),'rec')}</div>`;
+  <div class="tiles">${tile('Leftover stock',usd(book),a.length+' lots at book value')+tile('Recoverable',usd(rv),book?pct(rv/book)+' of book value':'')+tile('Likely write-off',usd(book-rv),'Provision exposure')+tile('Liability under discussion',usd(sum(a.filter(x=>x.liab==='Under discussion'),x=>x.unc)),'Not yet agreed with customer')+tile('Reaching provision age in 60 days',usd(sum(prov,x=>x.unc)),prov.length+' lots, 120 to 180 days old')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>From book value to likely write-off</h3>${legend([['o5','Total'],['s1','Recovered by route']])}</div>${chWaterfall(steps)}</div>
+  <div class="card"><div class="h"><h3>Who is liable, by customer</h3>${legend([['s1','Customer-liable'],['s2','Stretchline'],['s3','Under discussion']])}</div>${lb.length?bars(lb.map(x=>({lab:x.lab,segs:x.p.map((v,i)=>({v,tip:`${x.lab}: ${usd(v)} ${['customer-liable','carried by Stretchline','under discussion'][i]}`})),val:usd(sum(x.p,v=>v))})),mxl,['s1','s2','s3']):'<p class="note">Nothing matches the current filters.</p>'}</div></div>
+  <div class="card"><div class="h"><h3>Leftover lots</h3><p class="note">Click a lot to see why it was routed this way.</p></div>${table('rec',[{label:'Article',v:r=>r.code},{label:'Shade',v:r=>r.shade},{label:'Customer',v:r=>r.cust},{label:'Programme',v:r=>r.season},{label:'Plant',v:r=>PN[r.plant]},{label:'Age',num:1,v:r=>r.age,f:r=>r.age+' d'},{label:'Book value',num:1,v:r=>r.unc,f:r=>usd(r.unc)},{label:'Liability',v:r=>r.liab},{label:'Route',v:r=>r.route},{label:'Recoverable',num:1,v:r=>r.recover,f:r=>usd(r.recover)}],[...a].sort((x,y)=>y.recover-x.recover),'rec')}</div>`);
+};
+V.orders=()=>{
+  const all=ORD.filter(inP),a=all.filter(x=>S.ord.risk==='ALL'||x.risk===S.ord.risk),ps=selP();REG.ordg={rows:ORD,kind:'ord'};
+  const cons=['Yarn shortage','Dye-house queue','Shade approval pending','Loom capacity'].map(c=>({lab:c,v:sum(a.filter(x=>x.constraint===c),x=>x.value),n:a.filter(x=>x.constraint===c).length})).sort((x,y)=>y.v-x.v);
+  const mx=Math.max(1,...cons.map(x=>x.v)),fx=sum(a,x=>x.fixCost),air=sum(a,x=>x.air);
+  return page('orders','Which orders will ship late, and what is the cheapest fix?','Each open order is checked against yarn cover, the dye-house queue and shade approvals, so a late order is visible before it is late.',
+  `<div class="filters"><label class="f">Risk ${sel('ord.risk',S.ord.risk,[['ALL','All levels'],['High','High'],['Medium','Medium'],['Low','Low']])}</label></div>
+  <div class="tiles">${tile('Orders flagged',a.length,usd(sum(a,x=>x.value))+' sales value')+tile('High risk',a.filter(x=>x.risk==='High').length,usd(sum(a.filter(x=>x.risk==='High'),x=>x.value)))+tile('Average projected delay',a.length?(sum(a,x=>x.delay)/a.length).toFixed(1)+' days':'0 days','If nothing changes')+tile('Cost of cheapest fixes',usd(fx),'Transfers, re-sequencing, escalation')+tile('Cost if air freighted',usd(air),'The fallback today')}</div>
+  <div class="grid2"><div class="card"><div class="h"><h3>Largest orders at risk: due date and projected delay</h3>${legend([['crit','High'],['serious','Medium'],['good','Low']])}</div>${a.length?chGantt(a):'<p class="note">Nothing matches the current filters.</p>'}<p class="note">The tick is the due date. The bar is the projected delay. Click an order for the cause and fix.</p></div>
+  <div class="card"><div class="h"><h3>Sales value at risk by cause</h3></div>${bars(cons.map(x=>({lab:x.lab,segs:[{v:x.v,tip:`${x.lab}: ${x.n} orders, ${usd(x.v)}`}],val:x.n+' · '+usd(x.v)})),mx,['s1'])}<p class="note">Number of orders and their sales value, largest cause first.</p></div></div>
+  <div class="card"><div class="h"><h3>On time, in full by plant</h3><p class="note">Last 90 days</p></div>${bars(ps.map(p=>({lab:p.name,segs:[{v:OTIF[p.id]*100,tip:`${p.name}: ${pct(OTIF[p.id])} on time, in full`}],val:pct(OTIF[p.id])})),100,['s1'])}</div>
+  <div class="card"><div class="h"><h3>Orders</h3></div>${table('ord',[{label:'Order',v:r=>r.id},{label:'Customer',v:r=>r.cust},{label:'Article',v:r=>r.code},{label:'Plant',v:r=>PN[r.plant]},{label:'Sales value',num:1,v:r=>r.value,f:r=>usd(r.value)},{label:'Due in',num:1,v:r=>r.due,f:r=>r.due+' days'},{label:'Projected delay',num:1,v:r=>r.delay,f:r=>r.delay+' days'},{label:'Cause',v:r=>r.constraint},{label:'Cheapest fix',v:r=>r.fix},{label:'Risk',v:r=>({High:0,Medium:1,Low:2})[r.risk],f:r=>pill(r.risk)}],[...a].sort((x,y)=>({High:0,Medium:1,Low:2})[x.risk]-({High:0,Medium:1,Low:2})[y.risk]||y.value-x.value),'ord')}</div>`);
 };
 V.actions=()=>{
-  const all=recs(),a=all.filter(x=>S.act.type==='ALL'||x.type===S.act.type);
-  const op=all.filter(x=>x.type==='Operational'),cb=all.filter(x=>x.type==='Capability build');
-  return lead('Recommendations','One prioritised list for '+plantLabel()+'. Operational actions can start now with current systems. Capability builds change how the stock is created in the first place.')+
-  `<div class="filters"><label class="f">Type ${sel('act.type',S.act.type,[['ALL','All recommendations'],['Operational','Operational'],['Capability build','Capability build']])}</label></div>
-  <div class="tiles">${tile('Operational actions',op.length,usd(sum(op.filter(x=>['yarn','recovery'].includes(x.tab)),x=>x.value||0))+' cash release')+tile('Capability builds',cb.length,'Estimates, to be sized with real data')+tile('Sales value protected',usd(op.find(x=>x.tab==='orders').value),'Orders at high or medium risk')}</div>
-  <div class="card">${table('act',[{label:'Recommendation',v:r=>r.title},{label:'Type',v:r=>r.type},{label:'Owner',v:r=>r.owner},{label:'Horizon',v:r=>r.horizon},{label:'Value',num:1,v:r=>r.value||0,f:r=>r.value!=null?usd(r.value):r.metric}],[...a].sort((x,y)=>(x.type>y.type?-1:x.type<y.type?1:0)||(y.value||0)-(x.value||0)),'act')}<p class="note">Click a recommendation to see how the value is calculated. Operational cash release counts yarn and leftover actions only, so stock awaiting call-off and order value are not added in.</p></div>`;
+  const all=recs(),a=all.filter(x=>(S.act.type==='ALL'||x.type===S.act.type)&&(S.act.view==='ALL'||x.view===S.act.view));
+  const op=all.filter(x=>x.type==='Operational'),st=id=>S.status[id]||'Open';
+  const fit=f=>PROBLEMS.filter(p=>p.fit===f).length;
+  const cov=PROBLEMS.map(p=>({...p,n:all.filter(r=>r.p.includes(p.id)).length}));
+  return page('actions','What do we do this week?','Every recommendation from every view in one list for '+plantLabel()+', and a map from each of the 36 inventory problems to the view that answers it.',
+  `<div class="filters"><label class="f">Type ${sel('act.type',S.act.type,[['ALL','All recommendations'],['Operational','Operational'],['Capability build','Capability build']])}</label><label class="f">View ${sel('act.view',S.act.view,[['ALL','All views'],...TABS.slice(0,7)])}</label></div>
+  <div class="tiles">${tile('Recommendations',all.length,op.length+' operational, '+(all.length-op.length)+' capability builds')+tile('Cash release identified',usd(sum(all.filter(x=>CASH.includes(x.id)),x=>x.value||0)),'Yarn and leftover actions')+tile('Accepted or done',all.filter(x=>st(x.id)!=='Open').length,'Of '+all.length)+tile('Problems answered',fit('Yes')+' fully, '+fit('Partly')+' partly','Of 36; '+fit('No')+' out of scope')}</div>
+  <div class="card"><div class="h"><h3>Recommendations</h3><p class="note">Click a row for the trigger and basis. Click the status to move it from Open to Accepted to Done.</p></div>${table('act',[{label:'Recommendation',v:r=>r.title},{label:'View',v:r=>TN[r.view]},{label:'Type',v:r=>r.type},{label:'Owner',v:r=>r.owner},{label:'Horizon',v:r=>r.horizon},{label:'Value',num:1,v:r=>r.value||0,f:r=>r.value!=null?usd(r.value):r.metric},{label:'Status',v:r=>st(r.id),f:r=>`<button class="pill" data-status="${r.id}" style="color:var(--${STAT[st(r.id)]})">${ICON[STAT[st(r.id)]]} ${st(r.id)}</button>`}],[...a].sort((x,y)=>(x.type>y.type?-1:x.type<y.type?1:0)||(y.value||0)-(x.value||0)),'act')}<p class="note">Cash release counts yarn transfers, deferred purchase orders, billing, reuse and re-dye only, so nothing is counted twice.</p></div>
+  <div class="card"><div class="h"><h3>Problem coverage: 36 inventory problems and where each is answered</h3></div>${table('cov',[{label:'#',num:1,v:r=>r.id},{label:'Area',v:r=>r.group},{label:'Problem',v:r=>r.text},{label:'Fit',v:r=>({Yes:0,Partly:1,No:2})[r.fit],f:r=>pill(r.fit)},{label:'Answered in',v:r=>r.view?TN[r.view]:'Out of scope',f:r=>r.view?`<button class="x" data-tab="${r.view}">${TN[r.view]}</button>`:'Out of scope'},{label:'Rules',num:1,v:r=>r.n}],cov,'cov')}<p class="note">Out of scope: counting accuracy, physical loss, customer payment terms and margins. The tower shortens reaction time; it does not remove these causes.</p></div>`);
 };
 
 // ---------- drawer ----------
 const D={
- rm:r=>({t:`${r.name}, ${PN[r.plant]}`,facts:[['On hand',kg(r.onhand)+' · '+usd(r.value)],['Daily use',kg(r.daily)],['Cover',r.cover+' days against a '+r.target+'-day target'],['Supplier lead time',r.lead+' days'],['Inbound',kg(r.poKg)+' due in '+r.poIn+' days'],['Status',pill(r.status)]],
-   feed:'ERP stock ledger, open purchase orders, consumption from production orders.',
-   insight:r.status==='Short'?`Cover is ${r.cover} days and the supplier needs ${r.lead}. The gap to target is ${kg(r.gapKg)}, worth ${usd(r.gapValue)}.`:r.status==='Excess'?`Stock is ${kg(r.excessKg)} above target, worth ${usd(r.excessValue)}, and a further ${kg(r.poKg)} is inbound.`:'Cover is within the target band.',
-   action:r.status==='Short'?(()=>{const t=TRANSFERS.find(x=>x.to===r.plant&&x.yarn===r.yarn);return t?`Transfer ${kg(t.kg)} from ${PN[t.from]}, about ${t.transit} days in transit.`:'Expedite the inbound purchase order and split the delivery.'})():r.status==='Excess'?'Defer the inbound purchase order and offer the surplus to plants that are short.':'No action needed.',
+ rm:r=>({t:`${r.name}, ${PN[r.plant]}`,facts:[['On hand',kg(r.onhand)+' · '+usd(r.value)],['Daily use',kg(r.daily)],['Cover',r.cover+' days against a '+r.target+'-day target'],['Supplier lead time',r.lead+' days'],['Inbound',kg(r.poKg)+' due in '+r.poIn+' days'],['Oldest lot',r.age+' days'+(r.shelf?' (shelf-life rule '+r.shelf+' days)':'')],['Certified recycled',r.cert?'Yes, held as its own line':'No'],['Status',pill(r.status)]],
+   feed:'ERP stock ledger, open purchase orders, consumption from production orders, certificate register.',
+   insight:(r.status==='Short'?`Cover is ${r.cover} days and the supplier needs ${r.lead}. The gap to target is ${kg(r.gapKg)}, worth ${usd(r.gapValue)}.`:r.status==='Excess'?`Stock is ${kg(r.excessKg)} above target, worth ${usd(r.excessValue)}, and a further ${kg(r.poKg)} is inbound.`:'Cover is within the target band.')+(r.aged?' The oldest lot is past the shelf-life rule.':''),
+   action:r.status==='Short'?(()=>{const t=TRANSFERS.find(x=>x.to===r.plant&&x.yarn===r.yarn);return t?`Transfer ${kg(t.kg)} from ${PN[t.from]}, about ${t.transit} days in transit.`:'Expedite the inbound purchase order and split the delivery.'})():r.status==='Excess'?'Defer the inbound purchase order and offer the surplus to plants that are short.':r.aged?'Test the oldest lot and use it first.':'No action needed.',
    alts:r.status==='Short'?['Substitute an approved equivalent yarn where the customer specification allows','Re-sequence production to run articles that do not use this yarn first']:r.status==='Excess'?['Pull forward production of articles that use this yarn','Return to supplier if terms allow']:[],
    value:r.status==='Short'?usd(r.gapValue)+' of supply at risk':r.status==='Excess'?usd(r.excessValue)+' of cash tied up':''}),
  transfer:r=>({t:`${r.name}: ${PN[r.from]} to ${PN[r.to]}`,facts:[['Quantity',kg(r.kg)],['Value',usd(r.value)],['Transit',r.transit+' days'],['Supplier lead time',r.lead+' days'],['Cover at receiving plant',r.toCover+' days today']],
    feed:'Yarn stock and cover by plant, approved-yarn list by article.',insight:`${PN[r.to]} is short of this yarn while ${PN[r.from]} holds more than 1.5 times its target cover.`,
    action:`Raise an inter-plant transfer for ${kg(r.kg)}. It arrives ${Math.max(0,r.lead-r.transit)} days sooner than a new purchase.`,alts:['Buy from the supplier at standard lead time','Partial transfer to cover only the orders at risk'],value:usd(r.value)+' of purchases avoided'}),
- gr:r=>({t:`${r.name}, undyed, ${PN[r.plant]}`,facts:[['Length',mt(r.m)],['Value',usd(r.value)],['Construction',r.con],['Age',r.age+' days'],['Allocated to orders',pct(r.alloc)],['Wait for dye slot',r.wait+' days']],
-   feed:'Work-in-progress ledger, dye-house schedule, order allocations.',insight:r.act>0?`${usd(r.act)} of this stock is over 45 days old and not allocated to any order.`:'Most of this stock is allocated or recently made.',
-   action:r.act>0?'Offer the unallocated length to open orders in the same construction and width before weaving more.':'Hold undyed until call-off, then dye to the confirmed shade.',alts:['Dye to black for continuity stock','Transfer to a plant with demand for this construction'],value:r.act>0?usd(r.act)+' to redeploy':''}),
- yn:r=>({t:`${r.name}, ${PN[r.plant]}`,facts:[['On hand',kg(r.kg)],['Value',usd(r.value)],['Age',r.age+' days'],['Allocated',pct(r.alloc)]],feed:'Yarn covering and dyeing output, production order allocations.',
-   insight:r.act>0?`${usd(r.act)} is over 60 days old and not allocated.`:'Stock is allocated or recent.',action:r.act>0?'Allocate to the next production order that uses this yarn before covering or dyeing more.':'No action needed.',alts:[],value:r.act>0?usd(r.act)+' to redeploy':''}),
+ gr:r=>({t:`${r.name}, undyed, ${PN[r.plant]}`,facts:[['Length',mt(r.m)],['Value',usd(r.value)],['Construction',r.con],['Age',r.age+' days'],['Allocated to orders',pct(r.alloc)],['Scheduled to dye, next fortnight',usd(r.value*r.sched)],['Of which against forecast',usd(r.dyeFc)],['Wait for dye slot',r.wait+' days']],
+   feed:'Work-in-progress ledger, dye-house schedule, order allocations.',insight:`${usd(r.dyeFc)} of this stock is scheduled to dye without a firm order behind it.`+(r.act>0?` ${usd(r.act)} is over 45 days old and unallocated.`:''),
+   action:'Dye only the allocated part. Hold the rest undyed until call-off, then dye to the confirmed shade.',alts:['Dye to black for continuity stock','Transfer to a plant with demand for this construction'],value:usd(r.dyeFc)+' kept flexible'}),
  dye:r=>({t:`Dye house, ${PN[r.plant]}`,facts:[['Lots waiting',r.lots],['Average wait',r.wait+' days'],['Utilisation',pct(r.util)],['Shade approvals pending',r.lab],['Older than 5 days',r.labLate],['Re-dye rate',r.redye+'%']],feed:'Dye-house schedule, lab-dip tracker, quality records.',
    insight:r.util>.92?'The dye house is close to full. Stock that has not been called off is competing with orders that are due.':'There is headroom to pull urgent lots forward.',action:'Sequence lots by order due date, and hold lots for stock that has not been called off.',alts:['Run an extra shift on the continuous range','Move exhaust-dye lots to a plant with free capacity'],value:''}),
- fg:r=>({t:`${r.code} · ${r.shade}`,facts:[['Family',r.famName+', '+r.con.toLowerCase()+', '+r.width+' mm'],['Customer',r.cust],['Programme',SEASON_LABEL[r.season]],['Plant',PN[r.plant]],['Length',mt(r.m)],['Value',usd(r.value)],['Age',r.age+' days'],['Committed to orders',pct(r.share)],['Made above order',r.over+'%'],['Liability for the rest',r.liab],['Status',pill(r.status)]],
+ appr:r=>({t:`Shade approval: ${r.shade}, ${r.cust}`,facts:[['Plant',PN[r.plant]],['Family',r.famName],['With customer',r.age+' days'],['Orders blocked',usd(r.blocked)]],feed:'Lab-dip tracker, order book.',insight:r.age>5?'This approval is past the 5-day threshold and is holding undyed stock in the queue.':'Within the 5-day window.',action:r.age>5?'Escalate with the customer contact and pre-book the dye slot.':'No action yet. Escalate at day 5.',alts:['Offer the nearest approved shade from the library'],value:usd(r.blocked)+' of orders blocked'}),
+ cust:r=>({t:r.name,facts:[['Order trend',(r.trend>0?'+':'')+r.trend+'% against the prior 3 months'],['Forecast accuracy',pct(r.acc)+' called off over four quarters'],['Typical reorder lead',r.reorder+' days'],['Finished stock',usd(r.stock)],['Leftovers',usd(r.left)],['Direction',pill(r.dir)]],feed:'Customer forecasts, order book, call-off history, customer filings and calls.',
+   insight:r.dir==='Destocking'?'Orders are falling while leftovers build. Forecasts from this customer are likely to be cut again.':r.dir==='Chasing'?'Orders are rising and little stock is held. Reorders will arrive at short notice.':r.dir==='Slowing'?'Orders are falling but leftovers are still low.':'Orders and stock are in balance.',
+   action:r.dir==='Destocking'?`Scale this customer's forecast to ${pct(r.acc)} before buying yarn, and stop dyeing ahead for it.`:r.dir==='Chasing'?'Reserve undyed stock in this customer\'s core constructions for fast reorders.':'Keep current policy and review monthly.',alts:['Agree a binding minimum on the next programme'],value:''}),
+ mix:r=>({t:`${r.famName} · ${r.shade} · ${r.width} mm`,facts:[['Uncommitted stock',mt(r.long)],['Unmet demand',mt(r.short)],['Net position',(r.net>=0?'+':'−')+mt(Math.abs(r.net))]],feed:'Finished-goods ledger, open orders, undyed stock by construction.',
+   insight:r.net<0?'Demand exceeds stock in this shade and width while other shades in the family are long.':r.net>0?'Stock exceeds demand in this shade and width.':'Stock and demand are in balance.',
+   action:r.net<0?'Dye unallocated undyed stock in this width to this shade.':r.net>0?'Hold further dyeing in this shade and offer the stock on the next order.':'No action needed.',alts:r.net<0?['Transfer finished stock from another plant','Re-dye a long light shade where the target is darker']:[],value:''}),
+ fg:r=>({t:`${r.code} · ${r.shade}`,facts:[['Family',r.famName+', '+r.con.toLowerCase()+', '+r.width+' mm'],['Customer',r.cust],['Programme',SEASON_LABEL[r.season]],['Plant',PN[r.plant]],['Length',mt(r.m)],['Value',usd(r.value)],['Age',r.age+' days'],['Committed to orders',pct(r.share)],['Made above order',r.over+'%'],['Specification',r.superseded?'Superseded':'Current'],['Ship-to',r.moved?'Changed since order':'Unchanged'],['Liability for the rest',r.liab],['Status',pill(r.status)]],
    feed:'Finished-goods ledger, order book, customer forecast and liability terms.',
    insight:r.status==='Ready to ship'?'Made within the last 30 days and fully committed.':r.status==='Awaiting call-off'?`Fully committed, but the customer has not called it off after ${r.age} days.`:r.status==='Part-committed'?`${usd(r.unc)} of this lot has no order against it.`:`No open order. ${usd(r.unc)} is exposed.`,
-   action:r.status==='Ready to ship'?'Ship against the order.':r.status==='Awaiting call-off'?'Ask customer service to confirm the call-off date with the garment factory.':r.age>60?'Open Leftover recovery for the best route for the uncommitted length.':'Hold for the current programme and review at 60 days if it is still not called off.',
+   action:r.moved?'Confirm the new ship-to with the brand before shipping.':r.status==='Ready to ship'?'Ship against the order.':r.status==='Awaiting call-off'?'Ask customer service to confirm the call-off date with the garment factory.':r.age>60?'Open Leftovers and liability for the best route for the uncommitted length.':'Hold for the current programme and review at 60 days if it is still not called off.',
    alts:r.unc>0?['Offer to the same customer for repeat styles','Check other plants for an order in the same article and shade']:[],value:r.unc>0?usd(r.unc)+' with no order against it':usd(r.value)+' converts to cash on shipment'}),
- ord:r=>({t:`${r.id} · ${r.cust}`,facts:[['Article',r.code+' · '+r.shade],['Family',r.famName+', '+r.con.toLowerCase()],['Plant',PN[r.plant]],['Length',mt(r.m)],['Sales value',usd(r.value)],['Due in',r.due+' days'],['Projected delay',r.delay+' days'],['Cause',r.constraint+(r.yarnName?': '+r.yarnName:'')],['Risk',pill(r.risk)]],
+ ord:r=>({t:`${r.id} · ${r.cust}`,facts:[['Article',r.code+' · '+r.shade],['Family',r.famName+', '+r.con.toLowerCase()],['Plant',PN[r.plant]],['Length',mt(r.m)],['Sales value',usd(r.value)],['Due in',r.due+' days'],['Projected delay',r.delay+' days'],['Cause',r.constraint+(r.yarnName?': '+r.yarnName:'')],['Cost of cheapest fix',usd(r.fixCost)],['Cost if air freighted',usd(r.air)],['Risk',pill(r.risk)]],
    feed:'Order book, production schedule, yarn cover, dye-house queue, lab-dip tracker.',insight:`On the current plan this order ships ${r.delay} days late. The cause is ${r.constraint.toLowerCase()}${r.yarnName?' on '+r.yarnName:''}.`,
    action:r.action+'.',alts:['Agree a split shipment with the customer','Air freight the balance, estimated at '+usd(r.air)],value:usd(r.value)+' of sales protected'}),
  rec:r=>({t:`${r.code} · ${r.shade}`,facts:[['Customer',r.cust],['Programme',SEASON_LABEL[r.season]],['Plant',PN[r.plant]],['Age',r.age+' days'],['Book value of leftover',usd(r.unc)],['Liability',r.liab],['Route',r.route],['Recovery rate',pct(r.rate)]],
    feed:'Finished-goods ledger, open orders across plants, shade library, liability terms per programme.',insight:r.why,action:r.route+'.',alts:ROUTES.filter(x=>x!==r.route&&x!=='Bill customer liability').slice(0,2),value:usd(r.recover)+' recoverable of '+usd(r.unc)}),
- act:r=>({t:r.title,facts:[['Type',r.type],['Owner',r.owner],['Horizon',r.horizon],['Value',r.value!=null?usd(r.value):r.metric]],feed:'',insight:r.basis,action:`Open ${TABS.find(t=>t[0]===r.tab)[1]} to see the items behind this.`,alts:[],value:'',goto:r.tab})
+ act:r=>({t:r.title,facts:[['Type',r.type],['Owner',r.owner],['Horizon',r.horizon],['Value',r.value!=null?usd(r.value):r.metric],['Status',pill(S.status[r.id]||'Open')]],feed:'',trigger:r.trigger,probs:r.p,insight:r.basis,action:`Open ${TN[r.view]} to see the items behind this.`,alts:[],value:'',goto:r.view}),
+ cov:r=>({t:`Problem ${r.id}: ${r.text}`,facts:[['Area',r.group],['Fit',pill(r.fit)],['Answered in',r.view?TN[r.view]:'Out of scope'],['Rules that address it',r.n]],feed:'',insight:r.fit==='No'?'A control tower cannot fix this. It is listed so the scope is clear.':r.fit==='Partly'?'The tower shows the problem and suggests a response, but part of the fix sits outside it.':'The tower shows the problem and generates a recommended action.',recs:recs().filter(x=>x.p.includes(r.id)).map(x=>x.title),action:r.view?`Open ${TN[r.view]}.`:'Handle outside the control tower.',alts:[],value:'',goto:r.view})
 };
+D.yn=r=>({t:`${r.name}, ${PN[r.plant]}`,facts:[['On hand',kg(r.kg)],['Value',usd(r.value)],['Age',r.age+' days'],['Allocated',pct(r.alloc)]],feed:'Yarn covering and dyeing output.',insight:'',action:'Allocate before covering or dyeing more.',alts:[],value:''});
 function openDrawer(kind,r){
   const d=D[kind](r);
   document.getElementById('dTitle').textContent=d.t;
   document.getElementById('dBody').innerHTML=`<dl>${d.facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`+
-   (d.insight?`<div class="sec"><h4>${kind==='act'?'How the value is calculated':'Insight'}</h4><p>${d.insight}</p></div>`:'')+
+   (d.trigger?`<div class="sec"><h4>Rule trigger</h4><p>${d.trigger}</p></div>`:'')+
+   (d.insight?`<div class="sec"><h4>${kind==='act'?'Basis':'Insight'}</h4><p>${d.insight}</p></div>`:'')+
    `<div class="sec rec"><h4>Recommended action</h4><p>${d.action}</p>${d.value?`<p style="margin-top:6px"><strong>${d.value}</strong></p>`:''}${d.goto?`<p style="margin-top:8px"><button class="x" data-tab="${d.goto}">Open the view</button></p>`:''}</div>`+
+   (d.probs?`<div class="sec"><h4>Problems addressed</h4><ul>${d.probs.map(i=>`<li>${PROBLEMS[i-1].text}</li>`).join('')}</ul></div>`:'')+
+   (d.recs&&d.recs.length?`<div class="sec"><h4>Rules that address it</h4><ul>${d.recs.map(a=>`<li>${a}</li>`).join('')}</ul></div>`:'')+
    (d.alts.length?`<div class="sec"><h4>Alternatives</h4><ul>${d.alts.map(a=>`<li>${a}</li>`).join('')}</ul></div>`:'')+
    (d.feed?`<div class="sec"><h4>Data feed</h4><p>${d.feed}</p></div>`:'');
   const el=document.getElementById('drawer');el.classList.add('open');el.setAttribute('aria-hidden','false');document.getElementById('dClose').focus();
@@ -454,33 +712,39 @@ function openDrawer(kind,r){
 function closeDrawer(){const el=document.getElementById('drawer');el.classList.remove('open');el.setAttribute('aria-hidden','true')}
 
 // ---------- shell ----------
+function counts(){const od=ORD.filter(inP),c=custRows().rows;return{cockpit:'',demand:c.filter(x=>x.dir==='Destocking'||x.dir==='Chasing').length,yarn:RM.filter(inP).filter(x=>x.status==='Short').length,wip:APPR.filter(inP).filter(x=>x.age>5).length,finished:FG.filter(inP).filter(x=>x.status==='Awaiting call-off').length,leftovers:REC.filter(inP).length,orders:od.filter(x=>x.risk!=='Low').length,actions:recs().length}}
+const segc=(key,cur,opts)=>`<span class="seg">${opts.map(([v,l])=>`<button class="${v===cur?'on':''}" aria-pressed="${v===cur}" data-set="${key}:${v}">${l}</button>`).join('')}</span>`;
 function render(){
-  document.getElementById('tabs').innerHTML=TABS.map(([id,l])=>`<button role="tab" aria-selected="${S.tab===id}" data-tab="${id}">${l}</button>`).join('');
+  const c=counts();
+  document.getElementById('tabs').innerHTML=TABS.map(([id,l],i)=>`<button class="rail-item${S.tab===id?' active':''}" role="tab" aria-selected="${S.tab===id}" data-tab="${id}" title="${l}"><span class="num-idx">${i+1}</span><span class="lab">${l}</span><span class="count">${c[id]}</span></button>`).join('');
+  document.getElementById('tbTitle').textContent=TN[S.tab];
+  document.getElementById('tbFilters').innerHTML=`<div class="fg">Plant ${segc('plant',S.plant,[['ALL','All'],...PLANTS.map(p=>[p.id,p.name])])}</div><div class="fg">Customer ${segc('seg',S.seg,[['ALL','All'],...SEGS.map(x=>[x,x])])}</div><label class="fg" for="f-fam">Family ${sel('fam',S.fam,[['ALL','All families'],...FAMS.map(x=>[x.id,x.name])])}</label>`;
   document.getElementById('view').innerHTML=V[S.tab]();
 }
 function go(tab){S.tab=tab;closeDrawer();try{history.replaceState(null,'','#'+tab)}catch(e){location.hash=tab}render();window.scrollTo(0,0)}
-document.getElementById('plantSel').innerHTML=`<option value="ALL">All plants</option>`+PLANTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+document.getElementById('railToggle').addEventListener('click',()=>{const a=document.getElementById('app');a.classList.toggle('collapsed');document.getElementById('railToggle').textContent=a.classList.contains('collapsed')?'»':'«'});
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-sort],[data-row],[data-goto]');if(!t)return;
+  const t=e.target.closest('[data-set],[data-status],[data-tab],[data-sort],[data-open],[data-row],[data-goto]');if(!t)return;
+  if(t.dataset.set){const[k,v]=t.dataset.set.split(':');S[k]=v;closeDrawer();return render()}
+  if(t.dataset.status){const c=S.status[t.dataset.status]||'Open';S.status[t.dataset.status]=c==='Open'?'Accepted':c==='Accepted'?'Done':'Open';return render()}
   if(t.dataset.tab)return go(t.dataset.tab);
-  if(t.dataset.goto){const[tab,p]=t.dataset.goto.split(':');S.plant=p;document.getElementById('plantSel').value=p;return go(tab)}
+  if(t.dataset.goto){const[tab,p]=t.dataset.goto.split(':');S.plant=p;return go(tab)}
   if(t.dataset.sort){const[id,i,num]=t.dataset.sort.split(':');const cur=S.sort[id];S.sort[id]=cur&&cur.i===+i?{i:+i,d:-cur.d}:{i:+i,d:+num?-1:1};return render()}
-  if(t.dataset.row){const[id,i]=t.dataset.row.split(':');const g=REG[id];openDrawer(g.kind,g.rows[+i])}
+  const key=t.dataset.open||t.dataset.row;if(key){const[id,i]=key.split(':');const g=REG[id];if(g&&g.rows[+i])openDrawer(g.kind,g.rows[+i])}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closeDrawer();
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-row],[data-goto]')){e.preventDefault();e.target.click()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('tr[data-row],[data-goto],td[data-open],g[data-open],g[data-tab]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 });
 document.addEventListener('change',e=>{
   const k=e.target.dataset&&e.target.dataset.filter;if(!k)return;
-  if(k==='plant')S.plant=e.target.value;else{const[a,b]=k.split('.');S[a][b]=e.target.value}
+  if(k==='plant'||k==='fam')S[k]=e.target.value;else{const[a,b]=k.split('.');S[a][b]=e.target.value}
   closeDrawer();render();
 });
 document.getElementById('dClose').addEventListener('click',closeDrawer);
 const tip=document.getElementById('tip');
-document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY+14)+'px'});
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t||!t.dataset.tip){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(window.innerWidth-w-8,e.clientX+12)+'px';tip.style.top=(e.clientY+14)+'px'});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==S.tab){S.tab=h;render()}});
-// client logo slot: stays in this browser only
 function showLogo(src){const b=document.getElementById('logoBox'),t=document.getElementById('logoTxt');t.innerHTML='';const i=new Image();i.alt='Stretchline logo';i.src=src;t.appendChild(i);b.classList.add('has')}
 document.getElementById('logoFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{showLogo(rd.result);try{localStorage.setItem('ict-logo',rd.result)}catch(err){}};rd.readAsDataURL(f)});
 const DEFAULT_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAABICAIAAACbV5vqAAAM3ElEQVR42u1dPXDbyBVeQFdmoEl7BzKts7irA/B6g1fHoPqTr04g9gcymXFHIaklXk/Bd7XoVC4kIGltYNxaRNwTqQ2keOJ6uX8AJUqibGzhsWlg/773t++9fdCqqkJte8xNb7eghbBtD9y++ixXlSTJYvE+zz+QXwzjd5b1HcbYMIwWwl1rJUIozz/E8UWWZXEcZ1lG/3dVVZqmkT8ty7IsC2PsON9jjD8DCLVHas4URQGAJcllmqZFUdBQ0eDxKCKEyD8dx7HtHsbYcZxHyqCPCMIyy96l6ZskSdI0zbKMRmvTJkJaN82vHcfBGFvWd7ZttxBuh9XiOM6ytwDbcrkkXAWcJASGYUeG7YSPMR0SBsUY23bPsizT/HpnTb+dgzDLMqLV8jxvyE8MTkIsZaK1CbOapmlZlm3bO8igDw9hnudpmgKrxXG8syKBxht0J9hEpml+iRAmSUK0GmG12+i2+8SPYWXDMBzHwfhbAPX+baJ7gHDN6AcJKdsaoYbbHRR5fbn+o44QwvgJEbn3c2i5QwiT5BJOaXEcgyXC03JDnbQ7jChkR1kzDAPgBDa9IwbdJoRZlqXpG8AsTVPe0lMgt+MsyExSyJHMKhh5Sx9atutVuBWEq/P1BWg15nytNv8eERcKZ95EWao9DL1ez7ZtUKK3YdCNIQRWI+dr4USFOqMWqsdizqjRFZ5Ba8+s1KHFsm17ozNoPYSr83UGuu0GFHoDY+9RNB4nhY1WS8T0f617FcybQEifrxeLhXCibbsf+gAGBQ0q9CqsQZhl2XR6Mp/Pi6JQE1rbHsQGNgzDdd2nT/uu67IQJkkShpM4joWYtUDumsQ2TTMIxgCkVlVVGIZhOBEeVx+Frf8lMCJjJUHzPG8ymexZ1h/H4xERp9qqkfcfy9H7s2yw7TIUsiwrikJznD/RAQHemqL7arHcBQ8tIxf3NE3o7mNJoMXvAZFjtp05ougy/Ji+Wvwe3CXE4Efw0hlWU8ti3mEo9CLWuguYx2Q9048JX6kdrnnPNLHKJtZw/sLR+VHUm0mbk8xADFJ6k8UL3+RBZXhctoNCD2qtDUb3zLxCfkQSlzRNwkJZRE+MpmaeD+itYHpTj848wyAktD/ohxVGpa6whfgBhKAKiZH3BMrkO782fkQCmzBcJZQTdP8MkDQRMPQhY32GkoTyTSgDGUtCGMrg+xHuvEyR6U0sWp7EhITPPE9zjGyjeZ+4LKbIL4AejqF0oXjgT0rCFQlTb5hRhJ59NWXzpCkDUqYF0aYJ+bzc4DUqby8xGPASQMaazObS6+edDDzkQtkrE0pCKmSmzSsFmgh42cjTEI8QGVEmdZi9Em4vap7NDW/u7+/7vu95B6uAVjmf/2s8DshREmM8Go1k1DAa/ZxlmaZpnud53gHJw0AILZf/e/Xq/OzsjJ4rxng0+hvfTxTN4EnP8zzP4+jvus/BYEA2otfr+b5v2z1yCg7DyXw+p4lvNBpZlhVFURT9Cp2Qqabpm/F4TPaUjAt/8vGjs7Mz27bD8J9hOCG/Q/8IoaOjI9gxao2l53k0SLDAde4qoyiKokh2uqhPyK+q6vT0l3XvuO66rmVZ/f5TcIXv7++vHhBAuL//e/iLaZqrx0q6K6AAsiNUb2uNBLlW/eiyJB1o/X7/5GRK/x/G+ORkOhz6URQRcrYsy7Z7cfxvmhFNs2vbNvRG+ySBGngzikqc0Rnugf4RQsfH/xgMnpE9gf4ZyUSobbUQHSEEc1MH41QQdjod2NAsy54//7EoCs/zgmBsmqbrurAXaZoeHAB76UEQYIyjaPby5W/QQ5q+YRxC43EAHnffH2KMDw9/mk6neZ4zk1v1ed0Wi/ewX1EUJcl/4MfZbIYQGo+DLHsHKyfSbDIJEUJFUYzHQRT96nl/DoKxYRhBMIZp8xRNy0yRBUGIRq+qj7xlKznSXb9l27bneWTodXFXakgn466WU8K7i8V7yXyaQviHFRNcgByYTqcAABGky+WSsAjwJSSrIXn0GBa5WCzOz18hVHY6HQhJ0tsXxxe8CappWp7nTH4wSYkjz7uuC2I/DCcghaIoMk3T9/0se4sxZu7NIFQSnpDZ3hSLl0KNQ/8u0sRlEIxXUbxPTIa0ElU6PS6T4cdxns5P4CuFFI3ji6IoDMM4PPyJ6IzT09ONguzCY5+m7REZKyEuXdPK5kESJk93pUEjgmsYhsfHx8IDH0K6zAISLlCRLS7kmCzLDMMwTTMIgqOjoyancE3bI3JlfYhyM3OmqqrB4Nnp6S+gCWy7FwR/n05PptMTYLgmvtMVe+nAvr1eD1SL7w9XLBvz23p1dUV30u12hbMX2pkklagoCnVaPszK933f/wsvMIX8xJjiTXJqQJ7PZpHnHbx8+ZIMUVUVPEI/PJutCduDAy+OY/U+15wLsyzr9XrDoZ8kCVy09H3/8jLBGDNnjIb8MZvNZrPZZBKappnn+fPnP6KaNOJSDZ5CmV2rRl3svl+fs67YDdn5Wo3ful6I5/M5QgiU9Keu1qXoRqtrBOHqBFNGUTQYPOv17CiaEWOkoTil/yvP8zAMwfooiqLffwp3zHi3Ybdrdrtmd9Wq6mNzQUqyRvb39xFCVanBnB3HIel+9PNhGHa73U6nA2OFYdjQwStbtZA7h0O/KApQybyzlKz94MDrds1O5xvYAUbNb8yFg8FgsfgvkWmLxWI4HAI7Qshf6P1TSPk8z4+Pj4+O/gp7OpmE9ImnSWpXE0FKrBU6wcRxHBAAlmWJbMiPmqbVEooCIbUsqaqqKApIjaBPTWLnp1YK3WyQT7yZRZqmKcB8cjINw0me53CSAxW9oS4syT/TNI2imecduK7b7/dBwjBgO873tPxcLBa1F9XINObzeZ7nkF1SFMX5+bnrupNJCOuHNHPGvKT2SGp5rk9MR6hcLpd00rraAkIInZ6euu4PBELG6cPYYvTCKc/UJuZMVVVZ9o7sNU3RYK/Xul9lD2iaNh6PXfcHYMQ4tuHGBf0YnPmo4UJ6RCF49OvD4XA2mxmGwRzwiSG2TjFl82RfamJlkiSDwUDo+RR0pZUa0kejn8/PXyn2LQjGzD7ThjTaqFwCYA6eIc87IAmpjKeKXkCavkGozPMrJLpECJfi4fnlchmGEyALz/PguFlV1XK5TJJL0etX/BbDk+TqL60z4vii3386Go0Iyef5h+n0ZDqd0tMGMUNcX2QsMlXyO8yfl1JkVquurmjUYUOuhVmlV1UFzg2aH8jDkoXntbpQ63S+aWYO7fESRp1kLovINE/fVgSYFFeuFQnwsriBIhKkdL5skHOmgEG2CvWN5RtEKkqESqLw+cicIpRD4qh8sEYdQ2fCvIy3l3f+yvaLeYDZWT6kxYcXZMY9Y1LyXQnDDrURVj5UckOLtDZSL0wOUOd9CGN4Mk8js++8ncaHZGVGI0M9fEiWXpqQUYTsy+hgJj5Vm5ahdg4II9I3jNrzMAiLSSgyrvi0FHXOCJ8/J4z0CiWVIhlAnW4jS1cR8pNQFDXMeZARinD+tdnYjaL2fHiTJnyhLhSmCTF48GqjNk4tFOCMeORf58PFwqwDWZGhJhlKTQSV+j4pTx+8FtgYQj7ZhD7KMItkEhdkVUQU7C6EE0muFgi9JDLOk+WOCFPKhLJEHsFATChfraFl3CzLvVAweiNzhs85UHgIGVZQmBWyfDIF7QttRZm6VduZMiUkS7eUJZnJ1i6zU/h8EWEGnkw1KOS/Tt9AZPL1mrldxDpMcc6VhWYUDysYQpGRIHu3YZ8NJyAzjtRWoYICZIQuo2wdvK5MhpkiE0tof6K2oa1dPJNl7QoV9uHh4d7Z2cwwjNevXws1gaI8VkOTt20NXecNfQs0BJ7nvXjx4vo1cPwIi/rIji8tbHdd0UbBl+wVUbR+UZvUr1PcFX10hX8eC35qzoGL2p7nUeluNyqXoJbabdvuVd7aIozNi5a8JfWBmheDbNuNCrzpjuNg/ORWRUvQ5qWD2nabZprmjQsSb6WAVwzFKUk0VeGpkt0sUYR17q22UG0ZJHU5ENS4TAgE7xzHsW379mXBt1hGr1SUqVdXJmtYYIN3O20RTnUFJ0WoT+h/EXaOMb6L4vx3WswyASUaxzFfi0jNqYqsnDstglN7dmpyxCJ/NwwDBOOdVpu9p6rAUL05SS6BR2W+go2qJW4XwlqRLgtDMm8Bq30mJWUbFnYW1niTaZ07LZ9SW5BS6IinCzs/SOX1XSyvrs6Cqb2std0CziJo9zB+8qWXV7/ZRw7UUnfrTmcayPYjB9v51Aj/VZ875cL2UyN3wqCMV2EraYPoU+i0/eDPfX926+3Kq5CSCvyyw5ksoW11vv62/ewW2p2P35FbE3xOG0Lojs7XLYTtJyhbCFH7Ld+2tRC27aHa/wHWAkop9bfM4AAAAABJRU5ErkJggg==';
